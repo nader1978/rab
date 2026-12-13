@@ -184,7 +184,7 @@ nav#tbmPanel .tbm-h{flex:1 0 100%;font-size:11px;font-weight:700;letter-spacing:
 
 /* ---------- 17 · Arrange blocks (ORBIT) + resize every block in BOTH directions (RAB) ----------
    · re-order the sections of any page: ☰ Tools → ↕ Arrange, then drag ⠿ or use ▲ ▼ (as ORBIT)
-   · resize any section: drag its right edge ↔, its bottom edge ↕ or its corner ↘ (shown when the mouse is over the section).
+   · the layout is LOCKED; ☰ Tools → 🔓 Change layout / resize unlocks it, then drag a section's right edge ↔, bottom edge ↕ or corner ↘.
      A narrower section lets the next one sit beside it; widths snap to ¼ ⅓ ½ ⅔ ¾ and full width.
    · double-click an edge = original size of that section; ↺ Reset this page (Arrange bar) = original order and sizes
    · everything is remembered per page in this browser; on a phone the sections stay full width */
@@ -217,7 +217,7 @@ nav#tbmPanel .tbm-h{flex:1 0 100%;font-size:11px;font-weight:700;letter-spacing:
   function saveSize(b, s) { const { v, p, k } = keyOf(b), S = sizes(v); if (s && (s.w || s.h || s.span)) S[k] = s; else delete S[k]; ls.s(SZK + v.id, Object.keys(S).length ? S : null); applySize(b, s); if (!p.classList.contains('arr-flex') && isGrid(p)) return; p.classList.toggle('arr-flex', blocks(p).some(c => c.classList.contains('arr-w'))); }
   let rz = null;
   document.addEventListener('pointerdown', e => {
-    const h = e.target.closest && e.target.closest('.rz'); if (!h || e.button !== 0) return; e.preventDefault(); e.stopPropagation();
+    const h = e.target.closest && e.target.closest('.rz'); if (!h || e.button !== 0 || !on) return; e.preventDefault(); e.stopPropagation();
     const b = h.parentElement, p = b.parentElement, r = b.getBoundingClientRect(), cw = p.getBoundingClientRect().width - parseFloat(getComputedStyle(p).paddingLeft || 0) - parseFloat(getComputedStyle(p).paddingRight || 0);
     const dir = h.className.replace(/.*rz-/, ''), g = !p.classList.contains('arr-flex') && isGrid(p), gs = getComputedStyle(p), gap = parseFloat(gs.columnGap) || 0, cols = g ? gcols(p) : 1;
     rz = { b, p, dir, g, cols, gap, colW: (cw - gap * (cols - 1)) / cols, x: e.clientX, y: e.clientY, w: r.width, h: r.height, cw, s: Object.assign({}, (sizes(b.closest('.view'))[keyOf(b).k]) || {}) };
@@ -233,7 +233,7 @@ nav#tbmPanel .tbm-h{flex:1 0 100%;font-size:11px;font-weight:700;letter-spacing:
   }, true);
   const endRz = () => { if (!rz) return; const { b, s } = rz; if (s.w >= 99.5) delete s.w; saveSize(b, s); document.body.classList.remove('rz-on', 'rz-e', 'rz-s', 'rz-se'); b.classList.remove('rz-act'); rz = null; tip(); };
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => document.addEventListener(ev, endRz, true));
-  document.addEventListener('dblclick', e => { const h = e.target.closest && e.target.closest('.rz'); if (!h) return; const b = h.parentElement, d = h.className.replace(/.*rz-/, ''), S = Object.assign({}, sizes(b.closest('.view'))[keyOf(b).k] || {}); if (d !== 's') { delete S.w; delete S.span; } if (d !== 'e') delete S.h; saveSize(b, S); });
+  document.addEventListener('dblclick', e => { const h = e.target.closest && e.target.closest('.rz'); if (!h || !on) return; const b = h.parentElement, d = h.className.replace(/.*rz-/, ''), S = Object.assign({}, sizes(b.closest('.view'))[keyOf(b).k] || {}); if (d !== 's') { delete S.w; delete S.span; } if (d !== 'e') delete S.h; saveSize(b, S); });
   function tip(e, t) { let el = document.querySelector('#rzTip'); if (!e) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'rzTip'; document.body.appendChild(el); } el.textContent = t || ''; el.style.left = (e.clientX + 14) + 'px'; el.style.top = (e.clientY + 14) + 'px'; }
 
   /* ---- arrange mode (ORBIT) ---- */
@@ -246,18 +246,18 @@ body.arr-on .view.active [data-arr]{outline:2px dashed #c9a227;outline-offset:3p
 #arrBar{display:none;margin:0;padding:9px 24px;background:var(--brand-light,#e7f3ec);border-bottom:1px solid var(--border);align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}body.arr-on #arrBar{display:flex}#arrBar .sp{margin-left:auto;display:flex;gap:6px}
 .arr-flex,.view.active.arr-flex{display:flex!important;flex-wrap:wrap;column-gap:${GAP}px;align-items:flex-start}.arr-flex>*{flex:0 0 100%;min-width:0;max-width:100%}.arr-flex>.arr-w{flex:0 0 auto}
 .view .card{position:relative}.arr-h{overflow:auto}.cc-collapsed.arr-h{height:auto!important;overflow:visible}
-.rz{position:absolute;z-index:4;opacity:0;transition:opacity .15s}.card:hover>.rz,body.arr-on .card>.rz,.rz-act>.rz{opacity:1}
+.rz{position:absolute;z-index:4;display:none}body.arr-on .view.active .card>.rz{display:block}
 .rz-e{top:12px;bottom:14px;right:-5px;width:10px;cursor:ew-resize}.rz-e::after{content:"";position:absolute;top:50%;left:3px;width:4px;height:38px;margin-top:-19px;border-radius:3px;background:#c9a227}
 .rz-s{left:14px;right:14px;bottom:-5px;height:10px;cursor:ns-resize}.rz-s::after{content:"";position:absolute;left:50%;top:3px;height:4px;width:38px;margin-left:-19px;border-radius:3px;background:#c9a227}
 .rz-se{right:-3px;bottom:-3px;width:18px;height:18px;cursor:nwse-resize}.rz-se::after{content:"";position:absolute;right:5px;bottom:5px;width:9px;height:9px;border-right:2.5px solid #c9a227;border-bottom:2.5px solid #c9a227;border-radius:0 0 3px 0}
 .rz-act{outline:2px solid #c9a227;outline-offset:2px}body.rz-on,body.rz-on *{user-select:none!important}body.rz-e *{cursor:ew-resize!important}body.rz-s *{cursor:ns-resize!important}body.rz-se *{cursor:nwse-resize!important}
-#rzTip{position:fixed;z-index:100080;background:#1f2321;color:#e6c65a;font:600 12px system-ui;padding:3px 8px;border-radius:6px;pointer-events:none}
-.cc-collapsed>.rz{display:block!important}
+#arrBtn.arr-btn-on{background:#c9a227!important;color:#1f2321!important;font-weight:700}#rzTip{position:fixed;z-index:100080;background:#1f2321;color:#e6c65a;font:600 12px system-ui;padding:3px 8px;border-radius:6px;pointer-events:none}
+body.arr-on .cc-collapsed>.rz{display:block!important}
 @media (max-width:900px){.arr-flex>.arr-w{width:100%!important;flex-basis:100%!important}.view .card{grid-column:auto!important}.arr-h{height:auto!important}.rz{display:none!important}}
 @media print{.rz,#arrBar,#arrLayer{display:none!important}.arr-h{height:auto!important;overflow:visible!important}}`;
   document.head.appendChild(css);
   const content = document.querySelector('#content'), bar = document.createElement('div'); bar.id = 'arrBar';
-  bar.innerHTML = '<b>↕ Arrange &amp; resize</b><span>drag ⠿ (or ▲ ▼) to move a section · drag a gold edge or corner to resize it, wider/narrower ↔ or taller/shorter ↕ — saved in this browser</span><span class="sp"><button type="button" class="ghost small" data-r>↺ Reset this page</button><button type="button" class="small" data-d>✓ Done</button></span>';
+  bar.innerHTML = '<b>🔓 Layout unlocked</b><span>drag ⠿ (or ▲ ▼) to move a section · drag a gold edge or corner to resize it, wider/narrower ↔ or taller/shorter ↕ · double-click a grip = original size — saved in this browser</span><span class="sp"><button type="button" class="ghost small" data-r>↺ Reset this page</button><button type="button" class="small" data-d>🔒 Lock layout</button></span>';
   if (content) content.parentElement.insertBefore(bar, content);
   const actv = () => document.querySelector('.view.active');
   function refresh() { if (drag) { place(); return; } layer.innerHTML = ''; document.querySelectorAll('[data-arr]').forEach(e => e.removeAttribute('data-arr')); if (!on) return; const v = actv(); if (!v) return; groups(v).forEach(({ p, key }) => { const bl = blocks(p); if (bl.length < 2) return; bl.forEach(b => { b.setAttribute('data-arr', '1'); const r = b.getBoundingClientRect(); if (r.width < 40 || r.height < 20) return; const pl = document.createElement('div'); pl.className = 'arr-p'; pl.innerHTML = '<span data-up title="Move up">▲</span><span data-drag draggable="true" title="Drag to a new position">⠿ Drag</span><span data-dn title="Move down">▼</span><span data-fw title="Full width, original height">⤢</span>'; pl._b = b; pl._k = key; pl._p = p; layer.appendChild(pl); }); }); place(); }
@@ -268,9 +268,9 @@ body.arr-on .view.active [data-arr]{outline:2px dashed #c9a227;outline-offset:3p
   document.addEventListener('dragover', e => { if (!drag) return; let t = e.target; while (t && t !== document.body && !(t.getAttribute && t.getAttribute('data-arr') && t.parentElement === drag._p)) t = t.parentElement; if (!t || t === document.body || t === drag._b) return; e.preventDefault(); const r = t.getBoundingClientRect(), d = drag._b.getBoundingClientRect(), row = Math.abs(r.top - d.top) < 8, before = row ? e.clientX < r.left + r.width / 2 : e.clientY < r.top + r.height / 2; if (before) { if (t.previousElementSibling !== drag._b) drag._p.insertBefore(drag._b, t); } else if (t.nextElementSibling !== drag._b) drag._p.insertBefore(drag._b, t.nextSibling); });
   document.addEventListener('drop', e => { if (drag) e.preventDefault(); });
   document.addEventListener('dragend', () => { if (!drag) return; drag._b.classList.remove('arr-drag'); save(drag._p, drag._k); drag = null; sizeAll(actv()); refresh(); });
-  const setOn = v => { on = v; document.body.classList.toggle('arr-on', on); const bt = document.querySelector('#arrBtn'); if (bt) bt.textContent = on ? '✓ Done arranging' : '↕ Arrange & resize'; refresh(); };
+  const setOn = v => { on = v; document.body.classList.toggle('arr-on', on); const bt = document.querySelector('#arrBtn'); if (bt) { bt.textContent = on ? '🔒 Lock layout' : '🔓 Change layout / resize'; bt.classList.toggle('arr-btn-on', on); } refresh(); };
   bar.addEventListener('click', e => { if (e.target.closest('[data-d]')) setOn(false); else if (e.target.closest('[data-r]')) { const v = actv(); if (!v) return; groups(v).forEach(({ p, key }) => { if (orig[key]) reorder(p, orig[key]); ls.s(OK + key, null); }); ls.s(SZK + v.id, null); sizeAll(v); refresh(); sectionToast('↺ Original order and sizes restored for this page.', 'success'); } });
-  const acts = document.querySelector('.topbar-actions'); if (acts) { const bt = document.createElement('button'); bt.type = 'button'; bt.id = 'arrBtn'; bt.className = 'icon-btn'; bt.style.cssText = 'width:auto;padding:0 10px;font-size:13px;'; bt.title = 'Move and resize the sections of this page'; bt.textContent = '↕ Arrange & resize'; bt.addEventListener('click', () => setOn(!on)); acts.appendChild(bt); }
+  const acts = document.querySelector('.topbar-actions'); if (acts) { const bt = document.createElement('button'); bt.type = 'button'; bt.id = 'arrBtn'; bt.className = 'icon-btn'; bt.style.cssText = 'width:auto;padding:0 10px;font-size:13px;'; bt.title = 'The layout is locked. Click to move and resize the sections of this page; click again (or Esc) to lock it.'; bt.textContent = '🔓 Change layout / resize'; bt.addEventListener('click', () => setOn(!on)); acts.appendChild(bt); }
   window.addEventListener('scroll', () => { if (on) place(); }, true); window.addEventListener('resize', () => { if (on) place(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && on && !drag) setOn(false); });
   let t = null; if (content) new MutationObserver(ms => { if (rz || drag) return; if (ms.every(m => [...m.addedNodes].every(n => n.nodeType === 1 && n.classList.contains('rz')))) return; clearTimeout(t); t = setTimeout(applyAll, 250); }).observe(content, { childList: true, subtree: true });
@@ -1134,7 +1134,7 @@ select.ss-on{cursor:pointer}`;
       ${(lr.length || lw.length) ? `<h4>📡 Seen on this page <span style="text-transform:none;letter-spacing:0;font-weight:400">(live, this browser)</span></h4>${lr.length ? `<div style="font-size:12px;margin:2px 0 4px">Read:</div>${chips(lr, 'r')}` : ''}${lw.length ? `<div style="font-size:12px;margin:8px 0 4px">Written:</div>${chips(lw, 'w')}` : ''}` : ''}
       ${g.affects ? `<h4>🎯 Where it shows / what it affects</h4><ul>${g.affects.map(x => `<li>${e(x)}</li>`).join('')}</ul>` : ''}
       ${g.tips ? `<h4>💡 Tips</h4>${g.tips.map(x => `<div class="ph-tip">${e(x)}</div>`).join('')}` : ''}
-      <h4>🛟 Common</h4><ul><li>🔄 <b>Refresh</b> re-reads this page from SharePoint.</li><li>▾ <b>Hide</b> on a section keeps only its title; ☰ Tools → ☰ Sections hides or shows them all.</li><li>Right-click a list heading (or ▦ Columns) to hide, move or resize columns.</li><li>Drag a section's gold right edge ↔, bottom edge ↕ or corner ↘ to resize it; ☰ Tools → ↕ Arrange &amp; resize to move sections.</li><li>Drop-downs with many choices have a search box.</li></ul></div>
+      <h4>🛟 Common</h4><ul><li>🔄 <b>Refresh</b> re-reads this page from SharePoint.</li><li>▾ <b>Hide</b> on a section keeps only its title; ☰ Tools → ☰ Sections hides or shows them all.</li><li>Right-click a list heading (or ▦ Columns) to hide, move or resize columns.</li><li>☰ Tools → 🔓 Change layout / resize unlocks the page: move sections with ⠿, resize them with the gold edges ↔ ↕ and corner ↘; 🔒 Lock layout when done.</li><li>Drop-downs with many choices have a search box.</li></ul></div>
       <div class="ph-f"><span>Page id: <code>${e(v)}</code></span><span>Esc to close</span></div>`;
   }
   function panel() { let p = $('#phPanel'); if (!p) { p = document.createElement('div'); p.id = 'phPanel'; p.dataset.nohc = '1'; document.body.appendChild(p); p.addEventListener('click', ev => { if (ev.target.closest('[data-ph="x"]')) close(); }); } return p; }
