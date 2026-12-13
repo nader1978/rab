@@ -236,3 +236,64 @@ function barChart(labels, series, o = {}) {
   return `<div class="chart">${s}<div class="legend">${series.map(x => `<span><i style="background:${x.color}"></i>${esc(x.name)}</span>`).join('')}</div></div>`;
 }
 const CSSV = n => getComputedStyle(document.body).getPropertyValue(n).trim();
+
+/* =====================================================================
+   COMBO — a drop-down on a text box: the values that already exist in the data (most used first),
+   type to filter, ↑ ↓ Enter to pick, or keep typing to enter a new value.
+   Combo.attach(input, () => [{ v: 'value', sub: 'small grey text', g: 'group title', n: timesUsed }])
+   Picking a value sets the box and fires its input + change events (so fees, totals etc. update as before).
+   ===================================================================== */
+const Combo = (() => {
+  let cur = null;   // { inp, box, opts, act }
+  const css = document.createElement('style'); css.textContent = `
+input.cmb{padding-right:26px!important;background-image:linear-gradient(45deg,transparent 50%,var(--gray-500,#64748b) 50%),linear-gradient(135deg,var(--gray-500,#64748b) 50%,transparent 50%)!important;background-position:calc(100% - 14px) 52%,calc(100% - 9px) 52%!important;background-size:5px 5px,5px 5px!important;background-repeat:no-repeat!important;text-overflow:ellipsis}
+#cmbBox{position:fixed;z-index:100070;background:var(--card,#fff);color:var(--text,#111827);border:1px solid var(--border,#cbd5e1);border-radius:10px;box-shadow:0 16px 40px rgba(15,23,42,.28);max-height:min(340px,55vh);overflow:auto;padding:4px;font-size:13px}
+#cmbBox .cg{font-size:10.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--gray-500,#64748b);padding:7px 9px 3px}
+#cmbBox .co{padding:6px 10px;border-radius:7px;cursor:pointer;display:block;unicode-bidi:plaintext;line-height:1.35}#cmbBox .co b{display:block}
+#cmbBox .co.act,#cmbBox .co:hover{background:var(--brand-light,#e7f3ec)}#cmbBox .co b{font-weight:600}#cmbBox .co mark{background:rgba(201,162,39,.35);color:inherit;border-radius:2px}
+#cmbBox .co small{display:block;color:var(--gray-500,#64748b);font-size:11.5px;margin-top:1px}#cmbBox .cn{padding:7px 9px;color:var(--gray-600,#475569);font-size:12px;border-top:1px dashed var(--border,#e5e7eb);margin-top:4px}
+#cmbBox .ce{padding:10px;color:var(--gray-500)}`;
+  document.head.appendChild(css);
+  const nrm = s => String(s ?? '').toLowerCase().trim();
+  function close() { if (!cur) return; cur.box.remove(); cur = null; }
+  function draw(all) {
+    const { inp, box } = cur, q = all ? '' : nrm(inp.value), hit = o => !q || nrm(o.v).includes(q) || nrm(o.sub).includes(q);
+    const list = cur.opts.filter(hit).slice(0, 300); cur.list = list; if (cur.act >= list.length) cur.act = list.length - 1;
+    const hl = s => { const t = esc(s); if (!q) return t; const i = nrm(s).indexOf(q); return i < 0 ? t : esc(String(s).slice(0, i)) + '<mark>' + esc(String(s).slice(i, i + q.length)) + '</mark>' + esc(String(s).slice(i + q.length)); };
+    let h = '', g = null; list.forEach((o, i) => { if (o.g && o.g !== g) { g = o.g; h += `<div class="cg">${esc(g)}</div>`; } h += `<div class="co${i === cur.act ? ' act' : ''}" data-i="${i}"><b>${hl(o.v)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</div>`; });
+    if (!list.length) h = `<div class="ce">No match in the existing data.</div>`;
+    const typed = inp.value.trim(); if (typed && !cur.opts.some(o => nrm(o.v) === nrm(typed))) h += `<div class="cn">↵ Enter keeps “${esc(typed)}” as a new value</div>`;
+    box.innerHTML = h; const a = box.querySelector('.co.act'); a && a.scrollIntoView({ block: 'nearest' });
+  }
+  function place() { if (!cur) return; const r = cur.inp.getBoundingClientRect(), b = cur.box, w = Math.max(r.width, 440); b.style.width = Math.min(w, innerWidth - 16) + 'px'; b.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px'; const below = innerHeight - r.bottom; if (below < 220 && r.top > below) { b.style.top = ''; b.style.bottom = (innerHeight - r.top + 4) + 'px'; } else { b.style.bottom = ''; b.style.top = (r.bottom + 4) + 'px'; } }
+  function pick(o) { const inp = cur.inp; inp.value = o.v; close(); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); }
+  function open(inp, src, all) {
+    if (cur && cur.inp === inp) { draw(all); return; } close();
+    const box = document.createElement('div'); box.id = 'cmbBox'; box.dataset.nohc = '1'; document.body.appendChild(box);
+    cur = { inp, box, opts: src() || [], act: -1, list: [] };
+    box.addEventListener('pointerdown', e => { e.preventDefault(); const c = e.target.closest('.co'); if (c) pick(cur.list[+c.dataset.i]); });
+    place(); draw(all);
+  }
+  function attach(inp, src) {
+    if (inp._cmb) { inp._cmb = src; return; } inp._cmb = src; inp.classList.add('cmb'); inp.removeAttribute('list'); inp.autocomplete = 'off';
+    inp.addEventListener('pointerdown', () => { if (cur && cur.inp === inp) close(); else open(inp, inp._cmb, true); });
+    inp.addEventListener('focus', () => { if (!cur) setTimeout(() => document.activeElement === inp && !cur && open(inp, inp._cmb, true), 120); });
+    inp.addEventListener('input', e => { if (e.isTrusted) { if (!cur || cur.inp !== inp) open(inp, inp._cmb); else { cur.act = inp.value ? 0 : -1; draw(); } } });
+    inp.addEventListener('keydown', e => {
+      if (!cur || cur.inp !== inp) { if (e.key === 'ArrowDown' && !e.altKey) { e.preventDefault(); open(inp, inp._cmb, true); } return; }
+      if (e.key === 'ArrowDown' && !e.altKey) { e.preventDefault(); cur.act = Math.min(cur.list.length - 1, cur.act + 1); draw(!inp.value || cur.allMode); }
+      else if (e.key === 'ArrowUp' && !e.altKey) { e.preventDefault(); cur.act = Math.max(0, cur.act - 1); draw(!inp.value || cur.allMode); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (cur.act >= 0 && cur.list[cur.act]) pick(cur.list[cur.act]); else { close(); inp.dispatchEvent(new Event('change', { bubbles: true })); } }
+      else if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === 'Tab') close();
+    });
+    inp.addEventListener('blur', () => setTimeout(() => { if (cur && cur.inp === inp && document.activeElement !== inp) close(); }, 150));
+  }
+  addEventListener('scroll', e => { if (cur && !cur.box.contains(e.target)) place(); }, true); addEventListener('resize', close);
+  /* the values in the data: most used first, one spelling per value */
+  function values(rows, f, extra = []) {
+    const m = new Map(); const add = (v, n) => { v = String(v ?? '').trim(); if (!v) return; const k = nrm(v), o = m.get(k); if (o) o.n += n; else m.set(k, { v, n }); };
+    rows.forEach(r => add(r[f], 1)); extra.forEach(v => add(v, 0));
+    return [...m.values()].sort((a, b) => b.n - a.n || a.v.localeCompare(b.v));
+  }
+  return { attach, close, values };
+})();

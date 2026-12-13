@@ -147,6 +147,23 @@ page('trans', 'Sales & Purchases', '🧾', 'Invoices, Purchases & Payment', 'One
       inp.oninput = () => { const arr = sales ? svc : sup, l = arr[+inp.closest('tr').dataset.i], f = inp.dataset.l; l[f] = inp.type === 'number' ? (inp.value === '' ? null : num(inp.value)) : inp.value; (sales ? calcSvcLine : calcSupLine)(l); const tr = inp.closest('tr'); $$('[data-o]', tr).forEach(td => td.innerHTML = td.dataset.o.endsWith('Amount') ? `<b>${money(l[td.dataset.o])}</b>` : money(l[td.dataset.o])); markDirty(); drawTotals(); };
       if (inp.dataset.l === 'Type_Of_Transection') inp.onchange = () => { const l = svc[+inp.closest('tr').dataset.i], p = priceFor(inp.value); if (p && !num(l.Goverment_Fee) && !num(l.Trnsction_Charges)) { Object.assign(l, { Goverment_Fee: p.Goverment_Fee, Trnsction_Charges: p.Trnsction_Charges, Delivery_Location: l.Delivery_Location || p.Delivery_Location }); calcSvcLine(l); drawLines(); drawTotals(); toast(`Fees filled from ${p.src}`, ''); } };
     });
+    /* drop-downs from the existing data (Type of transaction, Govt. location, item category / description) */
+    const nk = x => String(x ?? '').toLowerCase().trim(), fm = x => num(x).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    if (sales) {
+      const SL = DB.peek('svcLines'), last = new Map();
+      SL.slice().sort((a, b) => String(a.Transection_Date || '').localeCompare(String(b.Transection_Date || '')) || num(a._id) - num(b._id)).forEach(l => last.set(nk(l.Type_Of_Transection), l));
+      DB.peek('prod').forEach(p => { if (p.ProductName) last.set(nk(p.ProductName), { Goverment_Fee: p.Goverment_Fee, Trnsction_Charges: num(p.Trnsction_Charges) || Math.max(0, num(p.UnitPrice) - num(p.Goverment_Fee)), Delivery_Location: p.Delivery_Location, _pl: 1 }); });
+      const types = Combo.values(SL, 'Type_Of_Transection', DB.peek('prod').map(p => p.ProductName)).map(o => { const l = last.get(nk(o.v)) || {}; return { v: o.v, sub: `Fee ${fm(l.Goverment_Fee)} · Charges ${fm(l.Trnsction_Charges)}${l.Delivery_Location ? ' · ' + l.Delivery_Location : ''}${o.n ? ' · used ' + o.n + '×' : ' · price list'}` }; });
+      const locAll = Combo.values(SL, 'Delivery_Location', DB.peek('prod').map(p => p.Delivery_Location));
+      $$('[data-l="Type_Of_Transection"]', t).forEach(inp => Combo.attach(inp, () => types));
+      $$('[data-l="Delivery_Location"]', t).forEach(inp => Combo.attach(inp, () => { const ty = nk(svc[+inp.closest('tr').dataset.i].Type_Of_Transection), used = ty ? Combo.values(SL.filter(l => nk(l.Type_Of_Transection) === ty), 'Delivery_Location') : [], u = new Set(used.map(o => nk(o.v)));
+        return [...used.map(o => ({ v: o.v, sub: 'used ' + o.n + '× with this service', g: 'Used with this service' })), ...locAll.filter(o => !u.has(nk(o.v))).map(o => ({ v: o.v, sub: o.n ? 'used ' + o.n + '×' : '', g: used.length ? 'All locations' : '' }))]; }));
+    } else {
+      const PL = DB.peek('supLines'), cats = Combo.values(PL, 'Item_Ctgry').map(o => ({ v: o.v, sub: 'used ' + o.n + '×' }));
+      $$('[data-l="Item_Ctgry"]', t).forEach(inp => Combo.attach(inp, () => cats));
+      $$('[data-l="Item_Decs"]', t).forEach(inp => Combo.attach(inp, () => { const c = nk(sup[+inp.closest('tr').dataset.i].Item_Ctgry), inC = c ? Combo.values(PL.filter(l => nk(l.Item_Ctgry) === c), 'Item_Decs') : [], u = new Set(inC.map(o => nk(o.v)));
+        return [...inC.map(o => ({ v: o.v, sub: 'used ' + o.n + '×', g: 'In this category' })), ...Combo.values(PL, 'Item_Decs').filter(o => !u.has(nk(o.v))).map(o => ({ v: o.v, sub: 'used ' + o.n + '×', g: inC.length ? 'All items' : '' }))]; }));
+    }
     /* move lines: ▲ ▼ buttons, drag the ⠿ handle, or Alt+↑ / Alt+↓ inside a line — the order is saved as Line Nr */
     const move = (from, to) => { const arr = sales ? svc : sup; if (to < 0 || to >= arr.length || from === to) return; const [l] = arr.splice(from, 1); arr.splice(to, 0, l); markDirty(); drawLines(); drawTotals(); const r = $(`#tLines tbody tr[data-i="${to}"]`, v); if (r) { r.classList.add('ln-moved'); setTimeout(() => r.classList.remove('ln-moved'), 900); } };
     $$('[data-up]', t).forEach(b => b.onclick = () => move(+b.dataset.up, +b.dataset.up - 1));
