@@ -35,7 +35,17 @@ One-time steps:
    **Single-page application** → add `https://orbit.alnajjar.net/rab/` **and**
    `https://orbit.alnajjar.net/rab/index.html` → Save. (Not under *Web* — that gives AADSTS9002326.)
 2. Open https://orbit.alnajjar.net/rab/ → sign in with Microsoft → **Settings** → check the IDs are filled.
-3. First time only: **Settings → Create / repair all lists**, then import the Access tables.
+3. First time only: build the SharePoint lists (Settings → **SharePoint lists**), then import the Access tables.
+
+## Building the SharePoint lists (13 lists)
+Settings → SharePoint lists gives you every option:
+- **🛠 Build** (per list), **Build selected** (tick boxes) or **Create / repair all lists** — the app creates
+  missing lists/columns itself (needs the *Sites.Manage.All* permission on the app registration).
+- **📋 Columns** — shows each list's columns: internal name, display name, type, choices — to build it by hand.
+- **⬇ List spec (Excel)** — the same for all lists, one sheet each, to build them yourself in SharePoint.
+- **⬇ PowerShell script** — a PnP.PowerShell script that builds every list and column (safe to re-run).
+- **🔍 Check lists** — confirms each list is *ready* or shows what is missing.
+Build by hand? Type the **internal name** as the column name first, then rename the display name.
 
 RAB's lists that would clash with NFPC's have a `RAB_` prefix (`RAB_Customers`, `RAB_Employees`,
 `RAB_Products`, `RAB_SystemSettings`), so RAB data never mixes with NFPC data in the shared site.
