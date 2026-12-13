@@ -65,3 +65,16 @@ page brightness Bright/Soft/Dim/Dark/Darker, side-panel look 0–12, item style 
 pop-up windows with ⎯ ▢ ✕ and drag-to-move, ☰ Actions ▾ on crowded toolbars, chart motion, sign-in lockout
 (5 wrong passwords) and idle sign-out (60 min), animated sign-in background, clock + version in the side panel,
 and a new-version check (raise `RAB_BUILD` in js/10-orbit-compat.js and `build` in version.json together).
+
+## ✦ RAB AI — ask in Arabic or English (js/12-ai-assistant.js)
+Top-bar **✦ AI** (or Ctrl+J) opens the assistant: questions, reports and analysis on sales, profit, receivables,
+expenses, suppliers, services, inquiries and staff document expiry — answered in the language of the question.
+The AI (Google Gemini) only plans the query; RAB computes every number from its own data, then the AI writes the
+answer. Each answer has tables + charts and ⬇ Excel · 🖨 Print / PDF · ⧉ Copy. Users only get data from pages they may open.
+Set up once: Settings → ✦ RAB AI → Gemini API key (aistudio.google.com → Get API key) → Save for all users → Test.
+Restrict the key in Google Cloud to `https://orbit.alnajjar.in/*` and the Generative Language API, and set a budget.
+
+## Old Access data → SharePoint
+Settings → 📥 Move your Access data → Import Excel / CSV files. One file/sheet per Access table, named like the table
+(e.g. OutSources_Manpower_tbl). Import the header tables (OutSources_Manpower_tbl, OfficeIncomingVMInquiry) before
+their line tables; the record numbers that link them are kept.
