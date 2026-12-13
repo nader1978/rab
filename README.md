@@ -25,16 +25,15 @@ Keep the folder structure as it is — `index.html` loads `css/` and `js/` by re
 scripts must load in the order listed in `index.html`.
 
 ## Live address — connected to SharePoint the same way as NFPC
-RAB is published **inside the ORBIT / NFPC site** at **https://orbit.alnajjar.net/rab/**
-(folder `rab/` of the `nader1978/orbit` repository). Because it is on the same web address as
-NFPC, it automatically uses NFPC's saved Tenant ID, Client ID, SharePoint site and Microsoft sign-in
-(same storage keys) — nothing to type again.
+RAB is published **inside the ORBIT / NFPC site** at **https://orbit.alnajjar.in/rab/**
+(folder `rab/` of the `nader1978/orbit` repository). RAB has its own app registration ("Rab", tenant nalnajjar) and its own SharePoint site; the IDs go in
+`js/00-config.js` so every user gets them.
 
 One-time steps:
-1. Azure → App registrations → the **same app NFPC uses** → **Authentication** →
-   **Single-page application** → add `https://orbit.alnajjar.net/rab/` **and**
-   `https://orbit.alnajjar.net/rab/index.html` → Save. (Not under *Web* — that gives AADSTS9002326.)
-2. Open https://orbit.alnajjar.net/rab/ → sign in with Microsoft → **Settings** → check the IDs are filled.
+1. Azure → App registrations → the **Rab** app → **Authentication** →
+   **Single-page application** → add `https://orbit.alnajjar.in/rab/` **and**
+   `https://orbit.alnajjar.in/rab/index.html` → Save. (Not under *Web* — that gives AADSTS9002326.)
+2. Open https://orbit.alnajjar.in/rab/ → sign in with Microsoft → **Settings** → check the IDs are filled.
 3. First time only: build the SharePoint lists (Settings → **SharePoint lists**), then import the Access tables.
 
 ## Building the SharePoint lists (13 lists)
@@ -58,3 +57,11 @@ Single-page application redirect URI). Opened as a plain file, the page works wi
 
 ## Demo sign-in
 Demo mode (no SharePoint): `admin` / `admin`, `mohammad` / `1234` (User), `sara` / `1234` (Accounts).
+
+## ORBIT 741 layout & behaviour (js/10-orbit-compat.js, js/11-orbit-shell.js)
+Brought over from NFPC ORBIT build 741: ☰ Tools menu, ❓ Help on every page, 🎨 Look menu (colour theme,
+page brightness Bright/Soft/Dim/Dark/Darker, side-panel look 0–12, item style A–E), ▦ Columns on every list
+(show/hide, drag to re-arrange, drag to resize), searchable drop-downs, ▾ Hide / ▸ Show on every section,
+pop-up windows with ⎯ ▢ ✕ and drag-to-move, ☰ Actions ▾ on crowded toolbars, chart motion, sign-in lockout
+(5 wrong passwords) and idle sign-out (60 min), animated sign-in background, clock + version in the side panel,
+and a new-version check (raise `RAB_BUILD` in js/10-orbit-compat.js and `build` in version.json together).
