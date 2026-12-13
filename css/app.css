@@ -379,3 +379,14 @@ table.lines .ln-h{cursor:grab;color:var(--gray-500,#94a3b8);font-size:15px;paddi
 table.lines .ln-n{display:inline-block;min-width:16px;text-align:center;font-weight:600}
 table.lines tr.ln-drag{opacity:.45}table.lines tr.ln-over td{box-shadow:inset 0 2px 0 var(--acc-2,#0e7a3a)}
 table.lines tr.ln-moved td{animation:lnMv .9s ease}@keyframes lnMv{0%{background:rgba(201,162,39,.35)}100%{background:transparent}}
+
+/* side panel scrollbar in the theme colours: dark green track, gold bar */
+.sidebar{--sb-track:color-mix(in srgb,var(--acc-2,#0e7a3a) 30%,#0c1510);--sb-thumb:var(--acc-3,#c9a227);--sb-thumb-h:color-mix(in srgb,var(--acc-3,#c9a227) 75%,#fff)}
+html[data-accent=rab] .sidebar{--sb-track:#0f3a22;--sb-thumb:#c9a227;--sb-thumb-h:#e6c65a}
+.sidebar ::-webkit-scrollbar,.sidebar::-webkit-scrollbar{width:9px;height:9px}
+.sidebar ::-webkit-scrollbar-track,.sidebar::-webkit-scrollbar-track{background:var(--sb-track);border-left:1px solid rgba(201,162,39,.25)}
+.sidebar ::-webkit-scrollbar-thumb,.sidebar::-webkit-scrollbar-thumb{background:var(--sb-thumb);border-radius:8px;border:2px solid var(--sb-track);min-height:40px}
+.sidebar ::-webkit-scrollbar-thumb:hover,.sidebar::-webkit-scrollbar-thumb:hover{background:var(--sb-thumb-h)}
+.sidebar ::-webkit-scrollbar-button,.sidebar::-webkit-scrollbar-button{display:none;height:0}
+.sidebar ::-webkit-scrollbar-corner{background:var(--sb-track)}
+@supports not selector(::-webkit-scrollbar){.sidebar,.sidebar *{scrollbar-color:var(--sb-thumb) var(--sb-track);scrollbar-width:thin}}
