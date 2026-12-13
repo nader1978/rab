@@ -143,7 +143,8 @@ nav#tbmPanel .tbm-h{flex:1 0 100%;font-size:11px;font-weight:700;letter-spacing:
   const MAX = 6, BAR = '.view.active .toolbar, .view.active .card-header .btn-row, .view.active .btn-row';
   const KEEPK = ['success', 'primary', 'danger', 'ag-btn', 'cc-btn', 'sx-btn'];
   const KEEPTXT = /^\W*(new|add|save|post|refresh|reload|back|apply|ok|clear|search)\b/i;
-  const plain = b => b.tagName === 'BUTTON' && !KEEPK.some(k => b.classList.contains(k)) && !KEEPTXT.test((b.textContent || '').trim()) && b.style.display !== 'none' && !b.closest('.ag-hid');
+  const NAV = /^[\s◀▶⏮⏭‹›«»←→◂▸]+$/, NAVID = /(Prev|Next|First|Last)$/;   /* record arrows always stay on the toolbar */
+  const plain = b => b.tagName === 'BUTTON' && !KEEPK.some(k => b.classList.contains(k)) && !KEEPTXT.test((b.textContent || '').trim()) && !NAV.test(b.textContent || '') && !NAVID.test(b.id || '') && b.style.display !== 'none' && !b.closest('.ag-hid');
   const st = document.createElement('style'); st.textContent = `.ag-btn{margin-left:auto;white-space:nowrap}
 #agMenu{position:fixed;z-index:100050;min-width:240px;max-width:min(360px,92vw);max-height:70vh;overflow:auto;background:var(--card,#fff);color:var(--text,#111827);border:1px solid var(--border,#cbd5e1);border-radius:12px;box-shadow:0 16px 40px rgba(15,23,42,.28);padding:6px}
 #agMenu .ag-h{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;opacity:.65;padding:6px 10px 4px}
@@ -160,7 +161,7 @@ nav#tbmPanel .tbm-h{flex:1 0 100%;font-size:11px;font-weight:700;letter-spacing:
   function menu(ab, hid) {
     let m = $('#agMenu'); if (m) { m.remove(); if (m._for === ab) return; }
     m = document.createElement('div'); m.id = 'agMenu'; m._for = ab; m.innerHTML = '<div class="ag-h">Actions</div>';
-    [...hid.children].forEach(b => { const i = document.createElement('button'); i.type = 'button'; i.textContent = b.textContent.trim(); i.title = b.title || ''; i.disabled = b.disabled; i.onclick = () => { m.remove(); b.click(); }; m.appendChild(i); });
+    [...hid.children].forEach(b => { const i = document.createElement('button'); i.type = 'button'; const tx = b.textContent.trim(); i.textContent = tx.replace(/[^\p{L}\p{N}]/gu, '').length < 2 ? (tx + ' ' + (b.title || b.getAttribute('aria-label') || '')).trim() : tx; i.title = b.title || ''; i.disabled = b.disabled; i.onclick = () => { m.remove(); b.click(); }; m.appendChild(i); });
     document.body.appendChild(m); const r = ab.getBoundingClientRect(); m.style.top = Math.min(r.bottom + 6, innerHeight - m.offsetHeight - 8) + 'px'; m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + 'px';
     setTimeout(() => document.addEventListener('click', function f(e) { if (e.target.closest('#agMenu')) return; document.removeEventListener('click', f, true); m.remove(); }, true), 0);
   }

@@ -10,7 +10,7 @@
    It also stamps data-view on every side-panel item (ORBIT's side-panel modules look for it).
    ===================================================================== */
 const LS_BASE = APP.ls;
-const RAB_BUILD = '3', RAB_SERIAL = '1.2.' + RAB_BUILD;   // shown in the side panel; version.json is compared with RAB_BUILD
+const RAB_BUILD = '4', RAB_SERIAL = '1.2.' + RAB_BUILD;   // shown in the side panel; version.json is compared with RAB_BUILD
 Object.defineProperty(window, 'currentUser', {
   configurable: true,
   get() { const u = window.Auth && Auth.user; if (!u) return null; return { id: u._id || u.name, username: String(u.name || '').toLowerCase(), name: u.full || u.name, role: Auth.isAdmin() ? 'admin' : 'user' }; }
@@ -42,3 +42,29 @@ function activeViewId() { return (Nav.cur && Nav.cur.id) || 'home'; }
 /* RAB keeps its menu groups inside #nav; for ORBIT's layouts the groups must sit directly in the side panel */
 (function () { const s = document.createElement('style'); s.textContent = 'html body[data-nl] #nav{display:contents}'; document.head.appendChild(s); })();
 (function () { const s = document.createElement('style'); s.textContent = 'html[data-accent=rab] body[data-nl="8"] .nav-group.nl-act>.nav-group-body,html[data-accent=rab] body[data-nl="7"] .nav-group.nl-act>.nav-group-body,html[data-accent=rab] body[data-nl="9"] .nav-group.nl-act>.nav-group-body{background:#232625!important}'; document.head.appendChild(s); })();
+
+/* side panel: drag its right edge to make it wider or narrower (kept in this browser; double-click the edge = default width) */
+(function () {
+  const K = LS_BASE + '_sbw', MIN = 190, MAX = 480, root = document.documentElement;
+  const st = document.createElement('style'); st.textContent = `
+.sidebar{position:relative}
+.sb-rsz{position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:col-resize;z-index:60;touch-action:none}
+.sb-rsz::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:2px;background:transparent;transition:background .15s}
+.sb-rsz:hover::after,body.sb-resizing .sb-rsz::after{background:var(--acc-3,#c9a227)}
+body.sb-resizing,body.sb-resizing *{cursor:col-resize!important;user-select:none!important}body.sb-resizing .sidebar{transition:none!important}
+body.sb-mini .sb-rsz,body[data-nl="7"] .sb-rsz,body[data-nl="9"] .sb-rsz{display:none}
+@media (max-width:900px){.sb-rsz{display:none}}`;
+  document.head.appendChild(st);
+  const set = w => { if (w) root.style.setProperty('--sidebar-w', w + 'px'); else root.style.removeProperty('--sidebar-w'); };
+  const saved = +localStorage.getItem(K); if (saved >= MIN && saved <= MAX) set(saved);
+  function add() {
+    const sb = document.querySelector('.sidebar'); if (!sb || sb.querySelector('.sb-rsz')) return;
+    const h = document.createElement('div'); h.className = 'sb-rsz'; h.title = 'Drag to resize the side panel · double-click for the default width'; sb.appendChild(h);
+    h.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); h.setPointerCapture(e.pointerId); document.body.classList.add('sb-resizing'); const x0 = e.clientX, w0 = sb.getBoundingClientRect().width;
+      const mv = ev => set(Math.round(Math.max(MIN, Math.min(MAX, w0 + ev.clientX - x0))));
+      const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); document.body.classList.remove('sb-resizing'); try { localStorage.setItem(K, Math.round(sb.getBoundingClientRect().width)); } catch (x) { } };
+      h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); });
+    h.addEventListener('dblclick', () => { set(0); try { localStorage.removeItem(K); } catch (x) { } });
+  }
+  add(); document.addEventListener('DOMContentLoaded', add);
+})();

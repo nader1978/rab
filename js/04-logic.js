@@ -51,7 +51,7 @@ async function saveTransaction(h, svc, sup, removed) {
   if (!h.Transection_Nr) { h.Transection_Nr = makeTransNr(h); h = await DB.save('trans', h); }
   const id = h.OUTSR_ID; const jobs = [];
   svc.forEach((l, i) => { l.Dlvery_Rcrd_Link = id; l.LineNr = i + 1; l.Transection_Type = h.Transection_Type; l.Transection_Date = l.Transection_Date || h.Posting_Date; jobs.push(() => DB.save('svcLines', l)); });
-  sup.forEach(l => { l.Header_Link = id; l.Trans_Date = l.Trans_Date || h.Posting_Date; jobs.push(() => DB.save('supLines', l)); });
+  sup.forEach((l, i) => { l.Header_Link = id; l.LineNr = i + 1; l.Trans_Date = l.Trans_Date || h.Posting_Date; jobs.push(() => DB.save('supLines', l)); });
   (removed || []).forEach(r => jobs.push(() => DB.remove(r.k, r.rec)));
   const errs = await DB.bulk(jobs); if (errs.length) throw new Error(errs[0]);
   if (h.Posted_Timestamp) await postToLedger(h, true);   // keep P&L in step for already-posted records

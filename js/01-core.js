@@ -32,7 +32,7 @@ const lsGet = (k, d) => { try { const v = localStorage.getItem(APP.ls + '_' + k)
 const lsSet = (k, v) => { try { localStorage.setItem(APP.ls + '_' + k, JSON.stringify(v)); } catch (e) {} };
 async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(t))); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 
-function toast(msg, type = '', ms = 3200) { const t = document.createElement('div'); t.className = 'toast ' + type; t.textContent = msg; $('#toasts').appendChild(t); setTimeout(() => t.remove(), ms); }
+function toast(msg, type = '', ms = 3200) { const t = document.createElement('div'); t.className = 'toast ' + type; t.textContent = msg; t.title = 'Click to close'; t.style.cursor = 'pointer'; t.onclick = () => t.remove(); if (type === 'error' && String(msg).length > 60) ms = Math.max(ms, 12000); $('#toasts').appendChild(t); setTimeout(() => t.remove(), ms); }
 const Modal = {
   open(title, bodyHtml, buttons = [], cls = '') {
     $('#modal').className = 'modal ' + cls; $('#modalTitle').textContent = title; $('#modalBody').innerHTML = bodyHtml;
@@ -122,7 +122,7 @@ const LISTS = {
   supLines: {
     name: 'Supplier_Items_tbl', label: 'Purchase / expense lines', pk: null, parent: 'Header_Link',
     title: r => r.Item_Decs || 'Item',
-    fields: [F('AccessID', 'n', 'Access ID'), F('Header_Link', 'n', 'Transaction Link'), F('Item_Ctgry', 't', 'Item Category'), F('Item_Decs', 't', 'Item Description'),
+    fields: [F('AccessID', 'n', 'Access ID'), F('Header_Link', 'n', 'Transaction Link'), F('LineNr', 'n', 'Line Nr'), F('Item_Ctgry', 't', 'Item Category'), F('Item_Decs', 't', 'Item Description'),
       F('Qty', 'n', 'Qty'), F('Unit_Price', 'c', 'Unit Price'), F('Line_Amount', 'c', 'Line Amount'), F('Paid_Amount', 'c', 'Paid Amount'), F('Trans_Date', 'd', 'Trans Date'), F('Remarks', 'm', 'Remarks')]
   },
   ledger: {
@@ -178,7 +178,7 @@ const LISTS = {
     name: 'CompanyInfoNN', label: 'Company information', pk: 'InfID',
     title: r => r.CompanyFullName || 'Company',
     fields: A('InfID,Active,CompanyFullName,ArabicName,BusinessType,Address,Country,City,TelephoneNumber,FaxNumber,POBox,Email,Website,LocationMap,LocationDetails,CompanyLogo,CompanyStamp,PrvInvAutoNrLetter,PLAutoNrLetter,POAutoNrLetter,DNAutoNrLetter,QTAutoNrLetter,SPAutoNrLetter,CompalintAutoNrLetter,SharedEmailsA,SharedEmailsB,SharedEmailsC,SharedEmailsD,SharedEmailsOperationDept,SharedEmailsServiceDept,SharedEmailsAdminDept,SharedEmailsHRDept,SharedEmailsMngmntDept,SharedEmailsMarketingDept,DocuemntsForderLink,ItemFolderLink,CustomersPOFolderLink,SuppliersQoutFolderLink,StaffFilesFolderLink,PDALink,LastDateForSyncPDA,Createdby,TimeStampCreated,UpdatedBy,TimeStampModifieded',
-      { City: { t: 'ch', opts: OPT.city }, PrvInvAutoNrLetter: { t: 't', l: 'Invoice Nr Prefix' }, PLAutoNrLetter: { t: 't', l: 'Payment Voucher Prefix' }, QTAutoNrLetter: { t: 't', l: 'Quotation Prefix' }, POAutoNrLetter: { t: 't', l: 'Purchase Prefix' }, LocationDetails: { t: 'm' } })
+      { SharedEmailsA: { t: 'm' }, SharedEmailsB: { t: 'm' }, SharedEmailsC: { t: 'm' }, SharedEmailsD: { t: 'm' }, SharedEmailsOperationDept: { t: 'm' }, SharedEmailsServiceDept: { t: 'm' }, SharedEmailsAdminDept: { t: 'm' }, SharedEmailsHRDept: { t: 'm' }, SharedEmailsMngmntDept: { t: 'm' }, SharedEmailsMarketingDept: { t: 'm' }, LocationMap: { t: 'm' }, CompanyLogo: { t: 'm' }, CompanyStamp: { t: 'm' }, DocuemntsForderLink: { t: 'm' }, ItemFolderLink: { t: 'm' }, CustomersPOFolderLink: { t: 'm' }, SuppliersQoutFolderLink: { t: 'm' }, StaffFilesFolderLink: { t: 'm' }, PDALink: { t: 'm' }, City: { t: 'ch', opts: OPT.city }, PrvInvAutoNrLetter: { t: 't', l: 'Invoice Nr Prefix' }, PLAutoNrLetter: { t: 't', l: 'Payment Voucher Prefix' }, QTAutoNrLetter: { t: 't', l: 'Quotation Prefix' }, POAutoNrLetter: { t: 't', l: 'Purchase Prefix' }, LocationDetails: { t: 'm' } })
   },
   bank: {
     name: 'Bank Table', label: 'Banks', pk: 'Bnk_ID', title: r => r.Bank_Desc || 'Bank',

@@ -87,7 +87,10 @@ const SP = {
     const hit = (j.value || []).find(l => l.displayName === nm || l.name === nm || l.displayName.toLowerCase() === nm.toLowerCase());
     if (hit) this.listIds[k] = hit.id; return hit ? hit.id : null;
   },
-  async listId(k) { const id = await this.findList(k); if (!id) throw new Error(`SharePoint list "${listName(k)}" does not exist yet — open Settings → SharePoint lists → Create.`); return id; },
+  async listId(k) { const id = await this.findList(k); if (!id) throw new Error(`SharePoint list "${listName(k)}" does not exist yet — open Settings → SharePoint lists → Create.`);
+    if (!this.cols[k]) { try { const sid = await this.site(), j = await gfetch(`/sites/${sid}/lists/${id}/columns?$select=name&$top=999`); this.cols[k] = new Set((j.value || []).map(c => c.name.toLowerCase())); } catch (e) { } }
+    return id; },
+  skipped: {}, cols: {},   /* columns that exist in each list — values for a column that is not there are not sent (instead of SharePoint refusing the whole save) */
   fromSP(k, it) {
     const L = LISTS[k], f = it.fields || {}, rec = { _id: String(it.id), _etag: f['@odata.etag'] };
     for (const d of L.fields) {
@@ -103,7 +106,7 @@ const SP = {
   toSP(k, rec) {
     const L = LISTS[k], o = { Title: String(L.title(rec) || '').slice(0, 255) };
     for (const d of L.fields) {
-      if (!(d.n in rec)) continue; let v = rec[d.n];
+      if (!(d.n in rec)) continue; if (this.cols[k] && !this.cols[k].has(d.sp.toLowerCase())) { (this.skipped[k] = this.skipped[k] || new Set()).add(d.l); continue; } let v = rec[d.n];
       if (v === '' || v === undefined) v = null;
       if (v !== null) {
         if (d.t === 'd') v = String(v).slice(0, 10) + 'T12:00:00Z';
@@ -122,8 +125,33 @@ const SP = {
     while (url) { const j = await gfetch(url); for (const it of j.value || []) out.push(this.fromSP(k, it)); url = j['@odata.nextLink'] || null; }
     return out;
   },
-  async create(k, rec) { const sid = await this.site(), lid = await this.listId(k); const j = await gfetch(`/sites/${sid}/lists/${lid}/items`, { method: 'POST', body: JSON.stringify({ fields: this.toSP(k, rec) }) }); return this.fromSP(k, j); },
-  async update(k, rec) { const sid = await this.site(), lid = await this.listId(k); await gfetch(`/sites/${sid}/lists/${lid}/items/${rec._id}/fields`, { method: 'PATCH', body: JSON.stringify(this.toSP(k, rec)) }); return rec; },
+  async create(k, rec) { const sid = await this.site(), lid = await this.listId(k), f = this.toSP(k, rec);
+    try { const j = await gfetch(`/sites/${sid}/lists/${lid}/items`, { method: 'POST', body: JSON.stringify({ fields: f }) }); return this.fromSP(k, j); }
+    catch (e) { if (e.status !== 400) throw e;   /* SharePoint refused one or more values: create the record, then save field by field to name the culprit */
+      const j = await gfetch(`/sites/${sid}/lists/${lid}/items`, { method: 'POST', body: JSON.stringify({ fields: { Title: f.Title } }) }); const r = this.fromSP(k, j);
+      await this.fieldByField(k, sid, lid, j.id, f, e); const back = await gfetch(`/sites/${sid}/lists/${lid}/items/${j.id}?$expand=fields`); return Object.assign(r, this.fromSP(k, back)); } },
+  async update(k, rec) { const sid = await this.site(), lid = await this.listId(k), f = this.toSP(k, rec);
+    try { await gfetch(`/sites/${sid}/lists/${lid}/items/${rec._id}/fields`, { method: 'PATCH', body: JSON.stringify(f) }); }
+    catch (e) { if (e.status !== 400) throw e; await this.fieldByField(k, sid, lid, rec._id, f, e); }
+    return rec; },
+  /* Save each value on its own. A text over 255 characters in a single-line column → the column is widened to multiple lines
+     and the value saved again. Whatever still fails is named in the error, with the reason; everything else is saved. */
+  async fieldByField(k, sid, lid, id, f, first) {
+    const bad = [], defs = Object.fromEntries(LISTS[k].fields.map(d => [d.sp, d]));
+    for (const [n, v] of Object.entries(f)) {
+      try { await gfetch(`/sites/${sid}/lists/${lid}/items/${id}/fields`, { method: 'PATCH', body: JSON.stringify({ [n]: v }) }); continue; } catch (e) { if (e.status !== 400) throw e; var why = e.message; }
+      const d = defs[n] || { l: n }, len = typeof v === 'string' ? v.length : 0;
+      if (len > 255) { try { await this.widen(sid, lid, n); await gfetch(`/sites/${sid}/lists/${lid}/items/${id}/fields`, { method: 'PATCH', body: JSON.stringify({ [n]: v }) }); toast(`“${d.l}” was longer than 255 characters — its SharePoint column was changed to multiple lines and the value saved.`, 'success', 6000); continue; } catch (e2) { why = `${len} characters — the SharePoint column holds only 255. In the list settings change “${d.l}” to “Multiple lines of text”, or shorten it`; } }
+      else if (d.t === 'ch') why = `“${v}” is not one of the column's choices — in the list settings allow fill-in choices or add this value`;
+      else if (/invalid request/i.test(why)) why = 'the SharePoint column type does not match this value (' + (v === null ? 'empty' : typeof v) + ')';
+      bad.push(`${d.l} (${n}): ${why}`);
+    }
+    if (bad.length) { const er = new Error('Saved, except: ' + bad.join(' · ')); er.status = 400; throw er; }
+  },
+  async widen(sid, lid, name) {
+    const j = await gfetch(`/sites/${sid}/lists/${lid}/columns?$select=id,name&$top=999`), c = (j.value || []).find(x => x.name === name); if (!c) throw new Error('column not found');
+    await gfetch(`/sites/${sid}/lists/${lid}/columns/${c.id}`, { method: 'PATCH', body: JSON.stringify({ text: { allowMultipleLines: true, linesForEditing: 6, textType: 'plain' } }) });
+  },
   async remove(k, rec) { const sid = await this.site(), lid = await this.listId(k); await gfetch(`/sites/${sid}/lists/${lid}/items/${rec._id}`, { method: 'DELETE' }); },
   colDef(d) {
     const base = { name: d.sp, displayName: d.l.slice(0, 80), description: 'Access field: ' + d.n };
@@ -153,7 +181,7 @@ const SP = {
     const { missing } = await this.inspect(k); let n = 0;
     for (const d of missing) { try { await gfetch(`/sites/${sid}/lists/${lid}/columns`, { method: 'POST', body: JSON.stringify(this.colDef(d)) }); } catch (e) { if (!/already exists|duplicate/i.test(e.message)) throw new Error(d.n + ': ' + e.message); } n++; onStep && onStep(`${n}/${missing.length} columns`); }
     try { await gfetch(`/sites/${sid}/lists/${lid}/columns/Title`, { method: 'PATCH', body: JSON.stringify({ required: false }) }); } catch (e) {}
-    return missing.length;
+    this.cols[k] = null; this.skipped[k] = null; return missing.length;
   }
 };
 
