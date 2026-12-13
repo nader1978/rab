@@ -8,7 +8,7 @@
 <!-- start-up screen: a circle that fills with dark green as the files load, gold wave on top (like ORBIT's "Liquid circle") -->
 <script>
 (function () {
-  var EXPECT = 16;   /* number of script + style files this page loads (update when adding a file) */
+  var EXPECT = 18;   /* number of script + style files this page loads (update when adding a file) */
   var d = document, root = d.documentElement, t0 = Date.now(), total = 0, done = 0, seen = [], fin = false;
   var st = d.createElement('style');
   st.textContent = '#rabBoot{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;flex-direction:column;container-type:size;color:#fff;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:radial-gradient(120% 90% at 50% 40%,#14251b 0%,#0d1511 55%,#090e0b 100%);opacity:1;transition:opacity .45s ease}'
@@ -144,5 +144,7 @@
 <script src="js/11-orbit-shell.js"></script>
 <script src="js/12-ai-assistant.js"></script>
 <script src="js/13-secure-connection.js"></script>
+<script src="js/14-einv-core.js"></script>
+<script src="js/15-einvoice.js"></script>
 </body>
 </html>

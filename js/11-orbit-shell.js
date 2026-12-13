@@ -141,7 +141,7 @@ nav#tbmPanel .tbm-h{flex:1 0 100%;font-size:11px;font-weight:700;letter-spacing:
 /* ---------- 87-actions-group — a crowded toolbar keeps its main buttons; the rest go behind ☰ Actions ▾ ---------- */
 (function () {
   const MAX = 6, BAR = '.view.active .toolbar, .view.active .card-header .btn-row, .view.active .btn-row';
-  const KEEPK = ['success', 'primary', 'danger', 'ag-btn', 'cc-btn', 'sx-btn'];
+  const KEEPK = ['success', 'primary', 'danger', 'ag-btn', 'cc-btn', 'sx-btn', 'keep'];   /* 'keep' = always on the toolbar */
   const KEEPTXT = /^\W*(new|add|save|post|refresh|reload|back|apply|ok|clear|search)\b/i;
   const NAV = /^[\s◀▶⏮⏭‹›«»←→◂▸]+$/, NAVID = /(Prev|Next|First|Last)$/;   /* record arrows always stay on the toolbar */
   const plain = b => b.tagName === 'BUTTON' && !KEEPK.some(k => b.classList.contains(k)) && !KEEPTXT.test((b.textContent || '').trim()) && !NAV.test(b.textContent || '') && !NAVID.test(b.id || '') && b.style.display !== 'none' && !b.closest('.ag-hid');

@@ -88,6 +88,7 @@ function autoType(n) {
 }
 const A = (names, over = {}) => names.split(',').map(s => s.trim()).filter(Boolean).map(n => over[n] ? F(n, over[n].t || autoType(n), over[n].l, over[n]) : F(n, autoType(n)));
 
+const EINV_PARTY = () => [F('NameAr', 't', 'Name (Arabic)'), F('TRN', 't', 'TRN (15 digits)'), F('LegalId', 't', 'Legal registration nr (trade licence…)'), F('LegalIdType', 't', 'Legal ID type (TL / EID / PAS / CD)'), F('AuthorityName', 't', 'Licensing authority'), F('AddressLine', 't', 'Address line'), F('City', 't'), F('Emirate', 't', 'Emirate code (DXB, AUH…)'), F('Country', 't', 'Country (AE)'), F('Email', 't')];
 const LISTS = {
   trans: {
     name: 'OutSources_Manpower_tbl', label: 'Transactions (Invoices, Purchases & Payments)', pk: 'OUTSR_ID',
@@ -201,12 +202,26 @@ const LISTS = {
     name: 'RAB_SystemSettings', label: 'System settings', pk: null, title: r => r.SettingName,
     fields: [F('SettingName', 't', 'Setting Name'), F('SettingValue', 't', 'Value'), F('Notes', 'm', 'Notes')]
   },
+  /* ---------- E-Invoicing (UAE PINT AE) — same lists and columns as NFPC ORBIT's e-invoicing (erp/js/79g0-einv-core.js),
+     so ORBIT's e-invoicing app can work on the same site. "Name" is SharePoint's built-in Title column. ---------- */
+  einvCo: { name: 'EInv_Company', label: 'E-Invoice · company profile (seller) & ASP', pk: null, title: r => r.Name || 'Company',
+    fields: [F('Name', 't', 'Registered name (English)', { spFixed: 'Title' }), ...EINV_PARTY(), F('TIN', 't', 'TIN (Peppol ID, 10 digits)'), F('Phone', 't'), F('IBAN', 't', 'IBAN'), F('InvoicePrefix', 't', 'Invoice number prefix'), F('CreditPrefix', 't', 'Credit note prefix'), F('AspMode', 't', 'ASP mode'), F('GatewayUrl', 't', 'ASP gateway address')] },
+  einvCust: { name: 'EInv_Customers', label: 'E-Invoice · buyers (TRN, Peppol ID)', pk: null, title: r => r.Name || 'Customer',
+    fields: [F('Name', 't', 'Registered name (English)', { spFixed: 'Title' }), ...EINV_PARTY(), F('EndpointId', 't', 'Peppol ID (buyer TIN or 99000000xx)')] },
+  einvProd: { name: 'EInv_Products', label: 'E-Invoice · services & items (SAC / HS code, VAT category)', pk: null, title: r => r.Name || 'Item',
+    fields: [F('Name', 't', 'Service / item name', { spFixed: 'Title' }), F('NameAr', 't', 'Name (Arabic)'), F('Kind', 't', 'Kind (S = service, G = goods)'), F('ClassCode', 't', 'SAC / HS code'), F('UnitCode', 't', 'Unit code'), F('VatCategory', 't', 'VAT category'), F('ExemptionReason', 't', 'Exemption reason'), F('ItemCode', 't', 'Item code'), F('Price', 'n', 'Price')] },
+  einvDoc: { name: 'EInv_Documents', label: 'E-Invoice · invoices & credit notes (sent and received)', pk: null, title: r => r.DocNumber || 'Draft',
+    fields: [...'Direction,DocType,DocNumber,DocUUID,IssueDate,DueDate,Currency,CustomerId,CustomerName,Flags,PrecedingNumber,CreditReason,Status,AspRef,SubmittedBy,SubmittedAt,JournalNo'.split(',').map(n => F(n, 't')),
+      ...'FxRate,Subtotal,VatTotal,Total'.split(',').map(n => F(n, 'n')), ...'Seller,Buyer,LinesJson,Notes,Xml,Errors,History'.split(',').map(n => F(n, 'm')),
+      F('RabTransId', 'n', 'RAB transaction link'), F('RabTransNr', 't', 'RAB invoice number')] },
+  einvCnt: { name: 'EInv_Counters', label: 'E-Invoice · number counters', pk: null, title: r => r.Name || '',
+    fields: [F('Name', 't', 'Counter', { spFixed: 'Title' }), F('NextNo', 'n', 'Next number')] },
 };
 /* SharePoint-safe internal column names */
 const SP_RESERVED = new Set('title,id,created,modified,author,editor,attachments,contenttype,order,guid,fileref,fsobjtype,path,linktitle,edit,docicon,_uiversionstring'.split(','));
 for (const [k, L] of Object.entries(LISTS)) {
   L.key = k;
-  for (const f of L.fields) { let s = f.n.replace(/[^A-Za-z0-9_]/g, '_').replace(/^_+/, ''); if (/^\d/.test(s)) s = 'F' + s; if (SP_RESERVED.has(s.toLowerCase())) s = s + '_f'; f.sp = s.slice(0, 32); }
+  for (const f of L.fields) { if (f.spFixed) { f.sp = f.spFixed; continue; } let s = f.n.replace(/[^A-Za-z0-9_]/g, '_').replace(/^_+/, ''); if (/^\d/.test(s)) s = 'F' + s; if (SP_RESERVED.has(s.toLowerCase())) s = s + '_f'; f.sp = s.slice(0, 32); }
   L.byName = Object.fromEntries(L.fields.map(f => [f.n, f]));
 }
 const fieldOf = (k, n) => LISTS[k].byName[n] || F(n);

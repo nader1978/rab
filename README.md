@@ -84,3 +84,11 @@ RAB keeps its own connection (slot `rab_sp_secure_v1`), separate from NFPC ORBIT
 Make the file with ORBIT's `orbit_connection_maker.html` (Tenant ID, Client ID, site of the **Rab** app) and give
 users the file + password. First start shows "Connect to your workspace"; admins can re-import in Settings →
 🔐 Import connection file. Files made for app "ORBIT" or "RAB" are both accepted.
+
+## 🧾 E-Invoicing — UAE PINT AE (from NFPC ORBIT ERP)
+js/14-einv-core.js is ORBIT's erp/js/79g0-einv-core.js unchanged (rules, VAT maths, UBL 2.1 XML); js/15-einvoice.js holds
+RAB's screens. Same SharePoint lists as ORBIT: EInv_Company, EInv_Customers, EInv_Products, EInv_Documents (+ RabTransId,
+RabTransNr), EInv_Counters — build them in Settings → SharePoint lists. Same ASP gateway API as ORBIT
+(POST /v1/submit · GET /v1/status/{ref} · GET /v1/inbox), or Test mode (mock ASP).
+Flow: E-Invoice Settings (seller, VAT treatment, SAC codes) → 🧾 E-Invoice on a saved service invoice → fix what is listed
+→ 📤 Send to ASP → Sent → Validated → Delivered → Reported. Credit notes from a delivered / reported invoice.
