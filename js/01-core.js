@@ -167,7 +167,7 @@ const LISTS = {
       F('UID_Nr', 't', 'UID Nr'), F('EIDA_Nr', 't', 'EIDA Nr'), F('Docs_Link', 'm', 'Docs Link'), F('InquiryStatus', 'ch', 'Status', { opts: OPT.inqStatus }), F('Remarks', 'm', 'Remarks')]
   },
   emp: {
-    name: 'Employees', label: 'Employees & system users', pk: 'Employee1ID',
+    name: 'RAB_Employees', label: 'Employees & system users', pk: 'Employee1ID',
     title: r => [r.FirstName, r.LastName].filter(Boolean).join(' ') || r.User_Name || ('EMP-' + r.Employee1ID),
     fields: A('Employee1ID,EmployeeNo,EMPID,FirstName,LastName,Title,Department,Designation,EmploymentStatus,OfficeLocation,Email,PersonalEmail,WorkPhone,Extension,WorkMobileNr,PrivateMobileNr,HomeLandPhoneNr,HomePrivateMobileNr,LocalAddress,Gender,DateofBirth,PlaceofBirth,Nationality,SocialStatus,Nrofkinds,FamilySponsered,FamilyinUAE,DateofJoin,VisaExpiryDate,PassPortExpiryDate,EIDExpiryDate,DLExpiryDate,HealthCardExpiryDate,DMHealthCardExpiryDate,LaborCardExpiryDate,GatePassExpiryDate,PPNumber,PPAvailability,PPTknByStaff,DateofTknPP,ReasonOfTkPP,ReasonRemarksforTknPP,PromsingDateofReturnPP,DateOfRtrnPP,PPReceiveBy,PPReceiveTimeStamp,PPHandOverBy,PPHandOverTimeStamp,PPWithPRO,PPinPROQeue,PPinHRQeue,ReleaseReasonToPRO,DateLastVacation,LastVacationRe-joinedDate,DateofLeavingforCurntVacation,NrOfDaysForCurntVction,DateofReturningBkFromCurntVacation,VacationReplacementStaff,StaffVacationSysDate,LastSalaryDrawn,LastDateForPaidLS,CurrentDateForIllegibleLS,BankDetails,BankAccountNo,DeactiveDate,DeactiveReason,StaffTransferDate,StaffTransferReason,VisaScan,PassPortScan,EIDScan,DLScan,LaborContractScan,HlthCard,StaffPic,StaffSignature,StaffSignatureAUT,User_Name,Pword,Access_Level,SuperAdmin,DataBaseLoginRights,AccessNo,DbUser,Hide,Block,LoginStatus,LastTimeLoggedIn,LastTimeLoggedOut,NoOfSenstion,StationLoggedInIfo,WindowsUserName,PCUserProfile,CompanyLink,CompanyRelated,StaffLink,DepartmentLink,AttendID,AttendLocation,AttendanceShiftLink,LastAttendcSyncDate,DlvyStaff,EAVRGDISTANCE,EAVRGDurtion,EAVRGMAXSPEED,EAvrgIdelTime,SPStoreLocation,NAVSalesPrsnCode,NAVLink,JTCStampHolder,JTCSalesAdmin,EMPCounter,RecordDataType,VCLstNo,ActionsHistory',
       { Employee1ID: { t: 'n', l: 'Employee ID' }, Title: { t: 't', l: 'Title (Mr/Ms)' }, Access_Level: { t: 'ch', opts: OPT.access, l: 'Access Level' }, SuperAdmin: { t: 'ch', opts: OPT.superAdmin, l: 'Super Admin' },
@@ -186,19 +186,19 @@ const LISTS = {
       F('IBAN', 't', 'IBAN'), F('SWIFT_Number', 't', 'SWIFT Code', { alias: 'SWIFT Number' }), F('Branch', 't', 'Branch'), F('Currency', 'ch', 'Currency', { opts: OPT.currency }), F('DefaultBankAccount', 'b', 'Default bank account'), F('Remarks', 'm', 'Remarks')]
   },
   cust: {
-    name: 'Customers', label: 'Customer master', pk: 'CustomerID', title: r => r.CustomerName || 'Customer',
+    name: 'RAB_Customers', label: 'Customer master', pk: 'CustomerID', title: r => r.CustomerName || 'Customer',
     fields: [F('CustomerID', 'n', 'Customer ID'), F('CustomerName', 't', 'Customer Name'), F('Payment_Terms_Code', 'ch', 'Payment Terms', { opts: OPT.terms, alias: 'Payment Terms Code' }), F('BusinessPhone', 't', 'Business Phone'),
       F('PrimaryContactFirstName', 't', 'Contact First Name'), F('PrimaryContactLastName', 't', 'Contact Last Name'), F('PrimaryContactJobTitle', 't', 'Contact Job Title'), F('PrimaryContactEmailAddress', 't', 'Contact Email'),
       F('Address', 'm', 'Address'), F('City', 't', 'City'), F('State', 't', 'Emirate / State'), F('Zip', 't', 'PO Box / Zip'), F('Website', 't', 'Website'), F('TRN', 't', 'Tax Reg. Nr (TRN)'), F('Notes', 'm', 'Notes'),
       F('AddedBy', 't', 'Added By'), F('AddedOn', 'dt', 'Added On'), F('ModifiedBy', 't', 'Modified By'), F('ModifiedOn', 'dt', 'Modified On')]
   },
   prod: {
-    name: 'Products', label: 'Services / price list', pk: 'ProductID', title: r => r.ProductName || r.ProductCode || 'Service',
+    name: 'RAB_Products', label: 'Services / price list', pk: 'ProductID', title: r => r.ProductName || r.ProductCode || 'Service',
     fields: [F('ProductID', 'n', 'Service ID'), F('ProductCode', 't', 'Code'), F('ProductName', 't', 'Service Name (Type Of Transaction)'), F('Service_Type', 't', 'Service Type'),
       F('Delivery_Location', 't', 'Default Govt. Location'), F('Goverment_Fee', 'c', 'Default Govt. Fee'), F('Trnsction_Charges', 'c', 'Default Service Charges'), F('UnitPrice', 'c', 'Unit Price (total)'), F('ProductDescription', 'm', 'Description')]
   },
   settings: {
-    name: 'SystemSettings', label: 'System settings', pk: null, title: r => r.SettingName,
+    name: 'RAB_SystemSettings', label: 'System settings', pk: null, title: r => r.SettingName,
     fields: [F('SettingName', 't', 'Setting Name'), F('SettingValue', 't', 'Value'), F('Notes', 'm', 'Notes')]
   },
 };

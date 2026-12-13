@@ -24,18 +24,22 @@ Every Access table is a SharePoint list; every Access form is a page.
 Keep the folder structure as it is — `index.html` loads `css/` and `js/` by relative path, and the
 scripts must load in the order listed in `index.html`.
 
-## Publish on GitHub Pages
-1. Create a repository in the **same GitHub account as SC Mngt** (e.g. `rab`), so both share the
-   connection settings (`https://nader1978.github.io/...`).
-2. Upload everything in this folder (including `.nojekyll`) to the root of the repository.
-3. Repository → **Settings → Pages** → Source: *Deploy from a branch* → `main` / `(root)` → Save.
-4. After ~1 minute the site is at `https://<account>.github.io/<repo>/`.
-5. Azure → App registrations → your app → **Authentication** → **Single-page application** → add
-   `https://<account>.github.io/<repo>/` **and** `https://<account>.github.io/<repo>/index.html`.
-   (Not under *Web* — that gives error AADSTS9002326.)
-6. Open the site → sign in → **Settings**. If SC Mngt is already configured on the same account,
-   the IDs are filled in. Otherwise enter them (or put them in `js/00-config.js`).
-7. First time only: **Settings → Create / repair all lists**, then import your Access tables.
+## Live address — connected to SharePoint the same way as NFPC
+RAB is published **inside the ORBIT / NFPC site** at **https://orbit.alnajjar.net/rab/**
+(folder `rab/` of the `nader1978/orbit` repository). Because it is on the same web address as
+NFPC, it automatically uses NFPC's saved Tenant ID, Client ID, SharePoint site and Microsoft sign-in
+(same storage keys) — nothing to type again.
+
+One-time steps:
+1. Azure → App registrations → the **same app NFPC uses** → **Authentication** →
+   **Single-page application** → add `https://orbit.alnajjar.net/rab/` **and**
+   `https://orbit.alnajjar.net/rab/index.html` → Save. (Not under *Web* — that gives AADSTS9002326.)
+2. Open https://orbit.alnajjar.net/rab/ → sign in with Microsoft → **Settings** → check the IDs are filled.
+3. First time only: **Settings → Create / repair all lists**, then import the Access tables.
+
+RAB's lists that would clash with NFPC's have a `RAB_` prefix (`RAB_Customers`, `RAB_Employees`,
+`RAB_Products`, `RAB_SystemSettings`), so RAB data never mixes with NFPC data in the shared site.
+To keep RAB in its **own** SharePoint site instead, enter it in Settings → *RAB site URL*.
 
 ## Run locally
 Microsoft sign-in does not work from a double-clicked file. Run a small web server in this folder:
