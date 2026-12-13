@@ -78,3 +78,9 @@ Restrict the key in Google Cloud to `https://orbit.alnajjar.in/*` and the Genera
 Settings → 📥 Move your Access data → Import Excel / CSV files. One file/sheet per Access table, named like the table
 (e.g. OutSources_Manpower_tbl). Import the header tables (OutSources_Manpower_tbl, OfficeIncomingVMInquiry) before
 their line tables; the record numbers that link them are kept.
+
+## 🔐 Connection file (.orbitcfg) — same as NFPC ORBIT
+RAB keeps its own connection (slot `rab_sp_secure_v1`), separate from NFPC ORBIT on the same address.
+Make the file with ORBIT's `orbit_connection_maker.html` (Tenant ID, Client ID, site of the **Rab** app) and give
+users the file + password. First start shows "Connect to your workspace"; admins can re-import in Settings →
+🔐 Import connection file. Files made for app "ORBIT" or "RAB" are both accepted.

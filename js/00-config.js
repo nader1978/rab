@@ -1,8 +1,8 @@
 /* =====================================================================
    RAB Sales & Expenses System — SETTINGS FOR EVERY USER
    Fill these once to give every user the same connection and look.
-   (Empty = each browser uses what is saved in Settings, or what
-   NFPC SC Mngt already saved on the same web address.)
+   (Empty = each browser uses the encrypted connection file (.orbitcfg)
+   imported on first start, or what an admin saved in Settings.)
    ===================================================================== */
 /* Microsoft sign-in + SharePoint site (Settings → Global Connection Settings) */
 const MS_AUTH_DEFAULT = {

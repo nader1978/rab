@@ -1,9 +1,10 @@
 /* =====================================================================
    CONFIG + MICROSOFT SIGN-IN (MSAL) — same pattern as SC Mngt system
    ===================================================================== */
-/* Connection settings are SHARED with "NFPC SC Mngt Support System" (same keys, same web address = same settings):
-   Tenant ID / Client ID / Site URL / token / light-dark / colour theme are read from and written to SC Mngt's storage. */
-const SC_LS = 'sp_dashboard_secure_v12';
+/* RAB keeps its OWN connection (Tenant ID / Client ID / Site URL / token) — it runs on the same web address as NFPC ORBIT
+   but uses its own app registration ("Rab") and SharePoint site, so the two never overwrite each other.
+   The connection is loaded from an encrypted .orbitcfg file (js/13-secure-connection.js) or typed in Settings by an admin. */
+const SC_LS = 'rab_sp_secure_v1', SC_LS_OLD = 'sp_dashboard_secure_v12';   /* OLD = the slot shared with NFPC by RAB 1.2.0–1.2.7 */
 const SC_KEY = { ms: SC_LS + '_ms_cfg', global: SC_LS + '_global', theme: SC_LS + '_theme', accent: SC_LS + '_accent', mini: SC_LS + '_navmini' };
 const scGet = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } };
 const scSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };

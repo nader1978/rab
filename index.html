@@ -5,6 +5,52 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>RAB Sales &amp; Expenses System</title>
 <link rel="icon" type="image/png" href="img/favicon.png" />
+<!-- start-up screen: a circle that fills with dark green as the files load, gold wave on top (like ORBIT's "Liquid circle") -->
+<script>
+(function () {
+  var EXPECT = 16;   /* number of script + style files this page loads (update when adding a file) */
+  var d = document, root = d.documentElement, t0 = Date.now(), total = 0, done = 0, seen = [], fin = false;
+  var st = d.createElement('style');
+  st.textContent = '#rabBoot{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;flex-direction:column;container-type:size;color:#fff;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:radial-gradient(120% 90% at 50% 40%,#14251b 0%,#0d1511 55%,#090e0b 100%);opacity:1;transition:opacity .45s ease}'
+    + '#rabBoot.out{opacity:0;pointer-events:none}'
+    + '#rabBoot .rb-c{position:relative;width:min(36cqmin,360px);height:min(36cqmin,360px);border-radius:50%;overflow:hidden;border:2px solid rgba(201,162,39,.75);background:radial-gradient(circle at 50% 35%,#18221c,#101813);box-shadow:0 0 0 7px rgba(201,162,39,.08),0 0 60px rgba(14,122,58,.25),inset 0 0 40px rgba(0,0,0,.45)}'
+    + '#rabBoot .rb-l{position:absolute;left:0;right:0;bottom:0;height:4%;transition:height .35s ease;background:linear-gradient(180deg,#0e7a3a 0%,#0b5a2c 55%,#073d1e 100%)}'
+    + '#rabBoot .rb-w{position:absolute;left:0;bottom:100%;width:200%;height:28px;margin-bottom:-2px;animation:rbWave 3.6s linear infinite}'
+    + '#rabBoot .rb-w.b{animation-duration:5.2s;animation-direction:reverse;opacity:.55;height:34px}'
+    + '#rabBoot .rb-w svg{display:block;width:100%;height:100%}'
+    + '@keyframes rbWave{from{transform:translateX(0)}to{transform:translateX(-50%)}}'
+    + '#rabBoot .rb-t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;z-index:2;text-shadow:0 2px 10px rgba(0,0,0,.45)}'
+    + '#rabBoot .rb-p{font-size:min(7.5cqmin,74px);font-weight:700;line-height:1}'
+    + '#rabBoot .rb-n{font-size:min(2.3cqmin,22px);letter-spacing:.35em;color:#e6c65a;font-weight:600;margin-left:.35em}'
+    + '#rabBoot .rb-x{position:absolute;left:0;right:0;bottom:6cqmin;text-align:center;font-size:min(2cqmin,19px);color:#eef3ef}'
+    + '#rabBoot .rb-x small{display:block;margin-top:8px;font-size:min(1.3cqmin,12.5px);color:rgba(230,198,90,.75)}'
+    + '@media (prefers-reduced-motion:reduce){#rabBoot .rb-w{animation:none}}';
+  var wave = function (fill, gold) { return '<svg viewBox="0 0 400 28" preserveAspectRatio="none"><path d="M0 14 Q50 2 100 14 T200 14 T300 14 T400 14 V28 H0Z" fill="' + fill + '"/>' + (gold ? '<path d="M0 14 Q50 2 100 14 T200 14 T300 14 T400 14" fill="none" stroke="#c9a227" stroke-width="2.4"/>' : '') + '</svg>'; };
+  var el = d.createElement('div'); el.id = 'rabBoot'; el.setAttribute('role', 'progressbar'); el.setAttribute('aria-label', 'Loading RAB');
+  el.innerHTML = '<div class="rb-c"><div class="rb-l"><div class="rb-w b">' + wave('#12924a') + '</div><div class="rb-w">' + wave('#0e7a3a', 1) + '</div></div>'
+    + '<div class="rb-t"><b class="rb-p">0%</b><span class="rb-n">RAB</span></div></div><div class="rb-x"><span>Loading RAB files…</span><small></small></div>';
+  root.appendChild(st); root.appendChild(el);
+  var P = el.querySelector('.rb-p'), L = el.querySelector('.rb-l'), X = el.querySelector('.rb-x span'), S = el.querySelector('.rb-x small'), shown = 0;
+  function show() {
+    var all = Math.max(total, EXPECT), real = done / all, pc = Math.max(shown, Math.min(fin ? 100 : 97, Math.round(real * 100)));
+    shown = pc; P.textContent = pc + '%'; L.style.height = Math.max(4, pc) + '%'; el.setAttribute('aria-valuenow', pc);
+    X.textContent = fin ? 'Starting RAB…' : 'Loading RAB files (' + done + ' of ' + Math.max(total, EXPECT, done) + ')…';
+    var el_s = (Date.now() - t0) / 1000;
+    if (!fin && done > 1 && el_s > 2.5) { var left = Math.round(el_s / done * (Math.max(total, EXPECT) - done)); S.textContent = left > 2 ? 'About ' + left + ' s left. Slow connection — the files are kept, so the next start is faster.' : ''; }
+  }
+  function track(n) {
+    if (!n || n.nodeType !== 1 || seen.indexOf(n) >= 0) return;
+    var ok = (n.tagName === 'SCRIPT' && n.src) || (n.tagName === 'LINK' && /stylesheet/i.test(n.rel));
+    if (!ok) return; seen.push(n); total++;
+    var f = function () { n.removeEventListener('load', f); n.removeEventListener('error', f); done++; show(); };
+    n.addEventListener('load', f); n.addEventListener('error', f); show();
+  }
+  new MutationObserver(function (ms) { ms.forEach(function (m) { for (var i = 0; i < m.addedNodes.length; i++) { var a = m.addedNodes[i]; track(a); if (a.querySelectorAll) [].forEach.call(a.querySelectorAll('script[src],link[rel=stylesheet]'), track); } }); }).observe(root, { childList: true, subtree: true });
+  var tick = setInterval(function () { if (!fin && shown < 90 && total) { shown = Math.min(90, shown + 1); show(); } }, 900);   /* keeps moving on a slow file */
+  function end() { if (fin) return; fin = true; clearInterval(tick); show(); setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); st.remove(); }, 500); }, 250); }
+  window.addEventListener('load', end); setTimeout(end, 30000);   /* never stay on screen longer than 30 s */
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <link rel="stylesheet" href="css/app.css">
 <script>try{var a=localStorage.getItem('rabsys_accent')||'rab';if(a!=='blue')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
@@ -97,5 +143,6 @@
 <script src="js/10-orbit-compat.js"></script>
 <script src="js/11-orbit-shell.js"></script>
 <script src="js/12-ai-assistant.js"></script>
+<script src="js/13-secure-connection.js"></script>
 </body>
 </html>
