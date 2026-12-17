@@ -17,13 +17,17 @@ const DOC_IMG = {};
 async function docImg(u) { if (!u || u.startsWith('data:')) return u || ''; if (DOC_IMG[u]) return DOC_IMG[u]; try { const r = await fetch(absUrl(u)); const bl = await r.blob(); DOC_IMG[u] = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(bl); }); } catch (e) { DOC_IMG[u] = absUrl(u); } return DOC_IMG[u]; }
 function preloadDocImages() { [BRAND_ORIG.full, BRAND_ORIG.img, brandGet().img].forEach(u => u && docImg(u)); }
 const docSrc = u => !u ? '' : u.startsWith('data:') ? u : (DOC_IMG[u] || absUrl(u));
-function printDoc(title, inner, o = {}) {
-  const c = company(), b = brandGet(), w = window.open('', '_blank'); if (!w) { toast('Allow pop-ups to print.', 'warn'); return; }
+/* printDoc: every report and document in RAB comes here. It no longer opens a pop-up: the document opens in the
+   Report Viewer (js/16-report-center.js) with Print · PDF · Excel · E-mail · WhatsApp · Share. docHtml builds the page. */
+let DOC_CAP = null;   // when set (Report Center), documents are collected here instead of opening the viewer
+function printDoc(title, inner, o = {}) { const spec = { title, inner, o }; if (DOC_CAP) { DOC_CAP.push(spec); return spec; } if (window.RV) RV.open(spec); else { const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print.', 'warn'); w.document.write(docHtml(title, inner, o)); w.document.close(); } return spec; }
+function docHtml(title, inner, o = {}) {
+  const c = company(), b = brandGet();
   const logo = docSrc(b.img || BRAND_ORIG.full || ''), mark = docSrc(BRAND_ORIG.img || ''), wmark = docSrc(BRAND_ORIG.full || b.img || '');
   const meta = (o.meta || []).filter(m => m[1] !== undefined && m[1] !== null && m[1] !== '');
   const contact = [c.TelephoneNumber && '☎ ' + c.TelephoneNumber, c.Email && '✉ ' + c.Email, c.Website && '🌐 ' + c.Website].filter(Boolean).map(esc).join('&nbsp;&nbsp;·&nbsp;&nbsp;');
   const D = DOC;
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}${o.no ? ' ' + esc(o.no) : ''}</title><style>
+  return (`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}${o.no ? ' ' + esc(o.no) : ''}</title><style>
     @page{size:A4 ${o.landscape ? 'landscape' : 'portrait'};margin:12mm 12mm 22mm}
     *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     body{font-family:'Segoe UI',Arial,sans-serif;color:${D.char};margin:0;padding:26px 32px 90px;font-size:12.5px;background:#fff}
@@ -61,15 +65,13 @@ function printDoc(title, inner, o = {}) {
     p{margin:8px 0}
     @media print{.bar{display:none}body{padding:0}.ft{padding:5px 12mm;font-size:9.5px}.fspace{height:16mm}}</style></head><body>
     ${wmark ? `<img class="wm" src="${wmark}" alt="">` : ''}
-    <div class="bar"><button onclick="print()">🖨 Print / Save PDF</button></div>
+    ${o.embed ? '' : '<div class="bar"><button onclick="print()">🖨 Print / Save PDF</button></div>'}
     <table class="page"><tbody><tr><td><div class="doc">
     ${o.stamp ? `<div class="stamp ${o.stamp.cls}">${esc(o.stamp.t)}</div>` : ''}
     <div class="hd"><div class="brand">${logo ? `<img src="${logo}" alt="logo">` : ''}<div><div class="co">${esc(c.CompanyFullName || 'Company name')}</div>${c.ArabicName ? `<div class="co2">${esc(c.ArabicName)}</div>` : ''}<div class="meta">${esc([c.Address, c.City, c.Country].filter(Boolean).join(', '))}${c.POBox ? ' · P.O. Box ' + esc(c.POBox) : ''}${c.BusinessType ? '<br>' + esc(c.BusinessType) : ''}</div></div></div>
     <div class="ttl"><h1>${esc(title)}</h1>${o.sub ? `<div class="sub">${o.sub}</div>` : ''}${meta.length ? `<div class="mbox">${meta.map(m => `<span>${esc(m[0])}</span><b>${esc(m[1])}</b>`).join('')}</div>` : ''}</div></div>
     <div class="rule"></div>${inner}</div></td></tr></tbody><tfoot><tr><td><div class="fspace"></div></td></tr></tfoot></table>
     <div class="ft"><div class="l">${mark ? `<img src="${mark}" alt="">` : ''}<span><b>${esc(c.CompanyFullName || '')}</b>${contact ? '&nbsp;&nbsp;·&nbsp;&nbsp;' + contact : ''}</span></div><span>${o.foot || 'Computer generated document · E.O.E.'} · Printed ${fdt(nowIso())} by ${esc(me())}</span></div></body></html>`);
-  w.document.close();
-  if (o.auto !== false) { const t0 = Date.now(); const go = () => { const imgs = [...w.document.images]; if (imgs.every(i => i.complete) || Date.now() - t0 > 3000) { try { w.focus(); w.print(); } catch (e) {} } else setTimeout(go, 150); }; setTimeout(go, 300); }
 }
 const stampFor = h => ttCode(h.TransectionType) === 4 ? { t: 'QUOTATION', cls: 'quote' } : num(h.Transection_Amount) > 0 && num(h.Bal_Trans_Amount) <= 0 ? { t: 'PAID', cls: 'paid' } : num(h.Paid_Amount) > 0 ? { t: 'PARTLY PAID', cls: 'due' } : { t: 'UNPAID', cls: 'unpaid' };
 function printInvoice(h) {
@@ -82,14 +84,14 @@ function printInvoice(h) {
     <div class="tot"><div><span>Invoice amount</span><b>${money(h.Transection_Amount)}</b></div><div><span>Paid amount</span><b>${money(h.Paid_Amount)}</b></div><div class="g"><span>Balance due</span><span>${cur} ${money(h.Bal_Trans_Amount)}</span></div></div>
     <div class="words">${amountInWords(h.Transection_Amount)}</div>${h.Remarks ? `<p><b>Remarks:</b> ${esc(h.Remarks).replace(/\n/g, '<br>')}</p>` : ''}
     ${bank ? `<div class="box" style="margin-top:16px;grid-template-columns:1fr 1fr 1fr"><div><b style="min-width:0">Bank</b><br>${esc(bank.Bank_Desc)}</div><div><b style="min-width:0">Account</b><br>${esc(bank.Account_Name || '')} ${esc(bank.Account_Number || '')}</div><div><b style="min-width:0">IBAN / SWIFT</b><br>${esc(bank.IBAN || '')} · ${esc(bank.SWIFT_Number || '')}</div></div>` : ''}
-    <div class="sig"><div>Prepared by: ${esc(h.CreatedBy || me())}</div><div>Customer signature</div><div>Authorized signature &amp; stamp</div></div>`, { no: h.Transection_Nr, stamp: stampFor(h), meta: [[h.TransectionType === 'Quotation' ? 'Quotation No.' : 'Invoice No.', h.Transection_Nr], ['Date', fdate(h.Transection_Date)], ['Currency', cur], ['Status', h.PaymentStatus || '']] });
+    <div class="sig"><div>Prepared by: ${esc(h.CreatedBy || me())}</div><div>Customer signature</div><div>Authorized signature &amp; stamp</div></div>`, { no: h.Transection_Nr, stamp: stampFor(h), mailTo: h.Client_Email || cust.PrimaryContactEmailAddress || '', mailName: h.Contact_Name || h.Company_Name, phone: h.Driver_Contact_Nr || '', meta: [[h.TransectionType === 'Quotation' ? 'Quotation No.' : 'Invoice No.', h.Transection_Nr], ['Date', fdate(h.Transection_Date)], ['Currency', cur], ['Status', h.PaymentStatus || '']] });
 }
 function printVoucher(list, receipt) {
   const h0 = list[0] || {}, tot = sum(list, r => r.Paid_Amount);
   printDoc(receipt ? 'Receipt Voucher' : 'Payment Voucher', `
     <div class="box"><div><b>${receipt ? 'Received from' : 'Pay to'}</b>${esc(h0.Company_Name || '')}</div><div><b>Contact Number</b>${esc(h0.Driver_Contact_Nr || '')}</div><div><b>Payment method</b>${esc(h0.PaymentMethod || '')}</div><div><b>Bank / A/C</b>${esc(h0.Beneficiary_Bank_Details || '')} ${esc(h0.Bank_Trns_No ? '· Ref ' + h0.Bank_Trns_No : '')}</div></div>
     <table><thead><tr><th>Sr. No</th><th>Transaction date</th><th>Transaction number</th><th>Description</th><th class="n">Bill amount</th><th class="n">Amount paid</th><th class="n">Balance</th></tr></thead><tbody>${list.map((h, i) => `<tr><td>${i + 1}</td><td>${fdate(h.Transection_Date)}</td><td>${esc(h.Transection_Nr)}</td><td>${esc(h.Service_Type || h.TransectionType || '')}${h.Remarks ? ' — ' + esc(String(h.Remarks).split('\n').pop()) : ''}</td><td class="n">${money(h.Transection_Amount)}</td><td class="n">${money(h.Paid_Amount)}</td><td class="n">${money(h.Bal_Trans_Amount)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="5">Total</td><td class="n">${money(tot)}</td><td class="n">${money(sum(list, 'Bal_Trans_Amount'))}</td></tr></tfoot></table>
-    <div class="words">${amountInWords(tot)}</div><div class="sig"><div>Prepared by: ${esc(me())}</div><div>Authorized by</div><div>Received by</div></div>`, { no: h0.PaymentVoucherNr, meta: [['Voucher No.', h0.PaymentVoucherNr || '—'], ['Date', fdate(h0.PaymentDate || today())], ['Amount', (h0.Amount_Paid_Currency || h0.Transection_Currency || 'AED') + ' ' + money(tot)]] });
+    <div class="words">${amountInWords(tot)}</div><div class="sig"><div>Prepared by: ${esc(me())}</div><div>Authorized by</div><div>Received by</div></div>`, { no: h0.PaymentVoucherNr, mailTo: h0.Client_Email || '', mailName: h0.Contact_Name || h0.Company_Name, phone: h0.Driver_Contact_Nr || '', meta: [['Voucher No.', h0.PaymentVoucherNr || '—'], ['Date', fdate(h0.PaymentDate || today())], ['Amount', (h0.Amount_Paid_Currency || h0.Transection_Currency || 'AED') + ' ' + money(tot)]] });
 }
 function printSOA(co, from, to) {
   if (!co) return toast('No company selected.', 'warn');
@@ -100,7 +102,7 @@ function printSOA(co, from, to) {
     <table><thead><tr><th>Date</th><th>Rcrd ID</th><th>Trans. Nr</th><th>Type</th><th>P.V. Nr</th><th class="n">Invoices (Dr)</th><th class="n">Paid (Cr)</th><th class="n">Running balance</th></tr></thead><tbody>
     ${from ? `<tr class="grp"><td colspan="5">Opening balance</td><td class="n">${money(ob.amt)}</td><td class="n">${money(ob.paid)}</td><td class="n">${money(run)}</td></tr>` : ''}
     ${rows.map(t => { run += num(t.Transection_Amount) - num(t.Paid_Amount); return `<tr><td>${fdate(t.Transection_Date)}</td><td>${t.OUTSR_ID}</td><td>${esc(t.Transection_Nr)}</td><td>${esc(t.Service_Type || t.TransectionType || '')}</td><td>${esc(t.PaymentVoucherNr || '')}</td><td class="n">${money(t.Transection_Amount)}</td><td class="n">${money(t.Paid_Amount)}</td><td class="n ${run < 0 ? 'neg' : ''}">${money(run)}</td></tr>`; }).join('')}</tbody>
-    <tfoot><tr><td colspan="5">Total</td><td class="n">${money(sum(rows, 'Transection_Amount') + ob.amt)}</td><td class="n">${money(sum(rows, 'Paid_Amount') + ob.paid)}</td><td class="n">${money(run)}</td></tr></tfoot></table>`, { meta: [['Account', co], ['Period', (from ? fdate(from) : fdate((all[0] || {}).Transection_Date)) + ' → ' + fdate(to || today())], ['Closing balance', money(run)]] });
+    <tfoot><tr><td colspan="5">Total</td><td class="n">${money(sum(rows, 'Transection_Amount') + ob.amt)}</td><td class="n">${money(sum(rows, 'Paid_Amount') + ob.paid)}</td><td class="n">${money(run)}</td></tr></tfoot></table>`, { mailTo: (all.filter(t => t.Client_Email).pop() || {}).Client_Email || (DB.peek('cust').find(x => norm(x.CustomerName) === norm(co)) || {}).PrimaryContactEmailAddress || '', mailName: co, phone: (all.filter(t => t.Driver_Contact_Nr).pop() || {}).Driver_Contact_Nr || '', meta: [['Account', co], ['Period', (from ? fdate(from) : fdate((all[0] || {}).Transection_Date)) + ' → ' + fdate(to || today())], ['Closing balance', money(run)]] });
 }
 function agedRows(asOf) {
   const terms = new Map(DB.peek('cust').map(c => [norm(c.CustomerName), c.Payment_Terms_Code]));
@@ -129,20 +131,4 @@ function printTable(title, rows, cols) {
   printDoc(title, `<table><thead><tr>${cols.map(c => `<th class="${['c', 'n'].includes(c.t) ? 'n' : ''}">${esc(c.l)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${['c', 'n'].includes(c.t) ? 'n' : ''}">${fmtCell(c, r)}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr>${cols.map((c, i) => `<td class="n">${c.sum ? (c.t === 'c' ? money(sum(rows, r => typeof c.get === 'function' ? c.get(r) : r[c.f])) : intf(sum(rows, c.f))) : i === 0 ? rows.length + ' rows' : ''}</td>`).join('')}</tr></tfoot></table>`, { landscape: cols.length > 6, meta: [['Date', fdate(today())], ['Rows', rows.length]] });
 }
 
-/* ---------------------------------------------------------------- REPORTS PAGE */
-page('reports', 'Reports', '🖨', 'Reports', 'Invoices, vouchers, statements, aged receivables and P&L — print or save as PDF', async (v, param) => {
-  await loadCore(); await DB.all('ledger').catch(() => {});
-  const cos = uniq(DB.peek('trans').map(t => t.Company_Name)), contacts = uniq(DB.peek('trans').map(t => t.Contact_Name));
-  const R = [
-    ['inv', '🧾', 'Invoice / Quotation', 'Rab_Invoice', `<div class="form-group span2"><label>Transaction</label><input id="rpTr" list="rpTrL" placeholder="Type number or company…"><datalist id="rpTrL">${DB.peek('trans').filter(t => isSalesType(t.TransectionType)).sort((a, b) => num(b.OUTSR_ID) - num(a.OUTSR_ID)).map(t => `<option value="${esc(t.Transection_Nr)}">${esc(t.Company_Name)} · ${money(t.Transection_Amount)}</option>`).join('')}</datalist></div>`, () => { const t = DB.peek('trans').find(t => t.Transection_Nr === $('#rpTr', v).value.trim()); t ? printInvoice(t) : toast('Pick a transaction.', 'warn'); }],
-    ['pv', '💵', 'Payment / Receipt Voucher', 'Payment Voucher MSF', `<div class="form-group span2"><label>Voucher Nr</label><input id="rpPv" list="rpPvL"><datalist id="rpPvL">${uniq(DB.peek('trans').map(t => t.PaymentVoucherNr)).reverse().map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>`, () => { const l = DB.peek('trans').filter(t => t.PaymentVoucherNr === $('#rpPv', v).value.trim()); l.length ? printVoucher(l, num(l[0].Transection_Type) === 1) : toast('No transactions with that voucher number.', 'warn'); }],
-    ['soa', '📄', 'Statement of Account', 'Customer_SOA', `<div class="form-group span2"><label>Customer / supplier</label><input id="rpCo" list="rpCoL"><datalist id="rpCoL">${cos.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div><div class="form-group"><label>From</label><input type="date" id="rpF1"></div><div class="form-group"><label>To</label><input type="date" id="rpT1" value="${today()}"></div>`, () => printSOA($('#rpCo', v).value.trim(), $('#rpF1', v).value, $('#rpT1', v).value)],
-    ['aged', '⏳', 'Customer Outstanding (aged)', 'CustomerOSBAgedReport · All · ConfirmationBal', `<div class="form-group"><label>As of</label><input type="date" id="rpAs" value="${today()}"></div><div class="form-group span2"><label>Only this customer <span class="hint">empty = all</span></label><input id="rpAc" list="rpCoL"></div>`, () => printAged($('#rpAs', v).value || today(), $('#rpAc', v).value.trim())],
-    ['pl', '📊', 'Profit & Loss Statement', 'Profit_Loss_Statment', `<div class="form-group"><label>From</label><input type="date" id="rpF2" value="${today().slice(0, 5)}01-01"></div><div class="form-group"><label>To</label><input type="date" id="rpT2" value="${today()}"></div><div class="form-group"><label>Source</label><select id="rpS2"><option value="posted">Posted ledger</option><option value="live">Live transactions</option></select></div>`, () => printPL($('#rpF2', v).value, $('#rpT2', v).value, $('#rpS2', v).value)],
-    ['led', '📒', 'Ledger by contact (petty cash)', 'Petty Cash Summary Report · _Receiver', `<div class="form-group span2"><label>Contact / company <span class="hint">empty = all</span></label><input id="rpCt" list="rpCtL"><datalist id="rpCtL">${contacts.concat(cos).map(c => `<option value="${esc(c)}">`).join('')}</datalist></div><div class="form-group"><label>From</label><input type="date" id="rpF3" value="${addDays(today(), -30)}"></div><div class="form-group"><label>To</label><input type="date" id="rpT3" value="${today()}"></div>`, () => printLedgerByContact($('#rpCt', v).value.trim(), $('#rpF3', v).value, $('#rpT3', v).value)],
-  ];
-  v.innerHTML = `<div class="grid two">${R.map(([id, ic, t, acc, f]) => `<div class="card" id="rp_${id}"><div class="card-header"><div class="card-title">${ic} ${t}</div><span class="badge">${esc(acc)}</span></div><div class="grid">${f}</div><div class="btn-row" style="margin-top:12px"><span class="spacer"></span><button data-rp="${id}">🖨 Open report</button></div></div>`).join('')}
-    <div class="card"><div class="card-header"><div class="card-title">📋 Overview lists</div><span class="badge">*_Overview_List_Full_Rpt</span></div><div class="btn-row">${[['customers', 'Customers'], ['suppliers', 'Suppliers'], ['expenses', 'Expenses'], ['services', 'Services']].map(([p, l]) => `<button class="secondary small" onclick="go('${p}')">${l} → Print</button>`).join('')}<button class="secondary small" onclick="go('sales')">All transactions → Excel</button></div></div></div>`;
-  R.forEach(([id, , , , , fn]) => $(`[data-rp="${id}"]`, v).onclick = fn);
-  if (param && $('#rp_' + param, v)) { $('#rp_' + param, v).scrollIntoView(); $('#rp_' + param, v).style.boxShadow = '0 0 0 3px var(--brand)'; }
-}, 'sfrmMainMenu_Reports + all reports');
+/* the Reports page (Report Center) is in js/16-report-center.js */

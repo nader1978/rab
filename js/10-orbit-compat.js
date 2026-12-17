@@ -10,7 +10,7 @@
    It also stamps data-view on every side-panel item (ORBIT's side-panel modules look for it).
    ===================================================================== */
 const LS_BASE = APP.ls;
-const RAB_BUILD = '11', RAB_SERIAL = '1.2.' + RAB_BUILD;   // shown in the side panel; version.json is compared with RAB_BUILD
+const RAB_BUILD = '12', RAB_SERIAL = '1.2.' + RAB_BUILD;   // shown in the side panel; version.json is compared with RAB_BUILD
 Object.defineProperty(window, 'currentUser', {
   configurable: true,
   get() { const u = window.Auth && Auth.user; if (!u) return null; return { id: u._id || u.name, username: String(u.name || '').toLowerCase(), name: u.full || u.name, role: Auth.isAdmin() ? 'admin' : 'user' }; }

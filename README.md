@@ -92,3 +92,12 @@ RabTransNr), EInv_Counters — build them in Settings → SharePoint lists. Same
 (POST /v1/submit · GET /v1/status/{ref} · GET /v1/inbox), or Test mode (mock ASP).
 Flow: E-Invoice Settings (seller, VAT treatment, SAC codes) → 🧾 E-Invoice on a saved service invoice → fix what is listed
 → 📤 Send to ASP → Sent → Validated → Delivered → Reported. Credit notes from a delivered / reported invoice.
+
+## 📑 Report Center & Report Viewer (js/16-report-center.js)
+Reports page: catalog (search, ★ favourites, recent) → parameters (drop-downs, period buttons, remembered) → ▶ Run →
+report shown in the page with 🖨 Print · ⬇ PDF · ⬇ Excel · 📧 E-mail · 🟢 WhatsApp · 📤 Share · ⧉ Copy.
+12 reports: Invoice/Quotation, Payment/Receipt Voucher, Statement of Account, Customer Outstanding (aged), Ledger by contact,
+Profit & Loss, Sales by customer, Sales by service, Purchases & expenses by supplier, Transactions register, Customer list,
+Services price list. Every printDoc() in RAB (Invoice / Voucher / SOA buttons, AI reports) opens the same viewer.
+PDF: html2pdf.js 0.10.2 from jsdelivr, loaded on first use. E-mail: Microsoft Graph /me/sendMail — add the delegated
+permission **Mail.Send** to the Rab app registration and grant admin consent; without it (or in demo) the mail app opens.
