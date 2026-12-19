@@ -8,7 +8,7 @@
 <!-- start-up screen: a circle that fills with dark green as the files load, gold wave on top (like ORBIT's "Liquid circle") -->
 <script>
 (function () {
-  var EXPECT = 19;   /* number of script + style files this page loads (update when adding a file) */
+  var EXPECT = 20;   /* number of script + style files this page loads (update when adding a file) */
   var d = document, root = d.documentElement, t0 = Date.now(), total = 0, done = 0, seen = [], fin = false;
   var st = d.createElement('style');
   st.textContent = '#rabBoot{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;flex-direction:column;container-type:size;color:#fff;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:radial-gradient(120% 90% at 50% 40%,#14251b 0%,#0d1511 55%,#090e0b 100%);opacity:1;transition:opacity .45s ease}'
@@ -52,7 +52,10 @@
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="css/app.css">
+<script>/* Arabic layout: right-to-left page + mirrored stylesheet (see js/17-arabic.js) */
+(function(){var ar=false;try{ar=localStorage.getItem('rabsys_lang')==='ar'}catch(e){}
+if(ar){document.documentElement.setAttribute('dir','rtl');document.documentElement.setAttribute('lang','ar')}
+document.write('<link rel="stylesheet" href="css/'+(ar?'app.rtl.css':'app.css')+'">')})();</script>
 <script>try{var a=localStorage.getItem('rabsys_accent')||'rab';if(a!=='blue')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
 </head>
 <body>
@@ -147,5 +150,6 @@
 <script src="js/14-einv-core.js"></script>
 <script src="js/15-einvoice.js"></script>
 <script src="js/16-report-center.js"></script>
+<script src="js/17-arabic.js"></script>
 </body>
 </html>

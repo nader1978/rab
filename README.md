@@ -101,3 +101,9 @@ Profit & Loss, Sales by customer, Sales by service, Purchases & expenses by supp
 Services price list. Every printDoc() in RAB (Invoice / Voucher / SOA buttons, AI reports) opens the same viewer.
 PDF: html2pdf.js 0.10.2 from jsdelivr, loaded on first use. E-mail: Microsoft Graph /me/sendMail — add the delegated
 permission **Mail.Send** to the Rab app registration and grant admin consent; without it (or in demo) the mail app opens.
+
+## Arabic layout (عربي) — build 13
+- Switch with the **ع / EN** button on the top bar, or **العربية / English** on the sign-in screen. The choice is kept per browser (`rabsys_lang`) and the page reloads.
+- Arabic: the page runs right-to-left (side panel on the right), with the mirrored stylesheet `css/app.rtl.css` (made from `css/app.css` with rtlcss — re-generate it after changing `app.css`).
+- Texts are translated by `js/17-arabic.js` (dictionary of about 1,100 phrases). Your data is never changed: typed values, drop-down values that are saved, AI answers and documents stay as they are.
+- Printed documents (invoice, voucher, statement) and report pages stay in English.

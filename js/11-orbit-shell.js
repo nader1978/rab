@@ -34,7 +34,7 @@ nav#tbmPanel .tbm-h{flex:1 0 100%;font-size:11px;font-weight:700;letter-spacing:
   document.head.appendChild(css);
 
   let bar, btn, panel, lastBg = '';
-  const KEEP = ['refreshBtn', 'phBtn', 'dsBtn', 'themeBtn', 'activityToggle'];   /* Help · 🎨 · 🌙 · 🕘 stay on the top bar, next to Tools */
+  const KEEP = ['refreshBtn', 'phBtn', 'dsBtn', 'langBtn', 'themeBtn', 'activityToggle'];   /* Help · 🎨 · 🌙 · 🕘 stay on the top bar, next to Tools */
   const PRE = ['aiBtn', 'searchPill'];   /* shown on the bar just BEFORE Tools (Team Tasks alert) */
   const skip = n => n === btn || n === panel || n.nodeType !== 1 || KEEP.includes(n.id) || PRE.includes(n.id);
   const ORDER = ['msReloginBtn', 'connPill', 'sxAll'];
