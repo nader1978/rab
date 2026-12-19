@@ -67,6 +67,8 @@ async function gfetch(url, opt = {}, tries = 5) {
   const token = await MS.getToken(false);
   for (let i = 0; i < tries; i++) {
     const r = await fetch(url.startsWith('http') ? url : 'https://graph.microsoft.com/v1.0' + url, { ...opt, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Prefer: 'HonorNonIndexedQueriesWarningMayFailRandomly', ...(opt.headers || {}) } });
+    /* 409/412 "resource has changed … eTag mismatch": SharePoint was still writing the previous change of the same item — wait and send again */
+    if ((r.status === 409 || r.status === 412) && (opt.method === 'PATCH' || opt.method === 'POST') && /\/items/.test(url) && i < tries - 1) { await new Promise(s => setTimeout(s, 700 * (i + 1))); continue; }
     if (r.status === 429 || r.status === 503 || r.status === 504) { const ra = +(r.headers.get('Retry-After') || 0); await new Promise(s => setTimeout(s, (ra || 2 ** i) * 1000)); continue; }
     if (!r.ok) { let m = r.status + ' ' + r.statusText; try { const j = await r.json(); m = (j.error && j.error.message) || m; } catch (e) {} const er = new Error(m); er.status = r.status; throw er; }
     return r.status === 204 ? null : r.json();
@@ -89,7 +91,7 @@ const SP = {
     if (hit) this.listIds[k] = hit.id; return hit ? hit.id : null;
   },
   async listId(k) { const id = await this.findList(k); if (!id) throw new Error(`SharePoint list "${listName(k)}" does not exist yet — open Settings → SharePoint lists → Create.`);
-    if (!this.cols[k]) { try { const sid = await this.site(), j = await gfetch(`/sites/${sid}/lists/${id}/columns?$select=name&$top=999`); this.cols[k] = new Set((j.value || []).map(c => c.name.toLowerCase())); } catch (e) { } }
+    if (!this.cols[k]) { try { const sid = await this.site(), j = await gfetch(`/sites/${sid}/lists/${id}/columns?$top=999`); this.cols[k] = new Map((j.value || []).map(c => [c.name.toLowerCase(), c])); } catch (e) { } }
     return id; },
   skipped: {}, cols: {},   /* columns that exist in each list — values for a column that is not there are not sent (instead of SharePoint refusing the whole save) */
   fromSP(k, it) {
@@ -109,6 +111,15 @@ const SP = {
     for (const d of L.fields) {
       if (!(d.n in rec)) continue; if (this.cols[k] && !this.cols[k].has(d.sp.toLowerCase())) { (this.skipped[k] = this.skipped[k] || new Set()).add(d.l); continue; } let v = rec[d.n];
       if (v === '' || v === undefined) v = null;
+      /* the SharePoint column was made with another type (e.g. a Person or Lookup column from an import):
+         a value it cannot take is not sent, so the rest of the record still saves */
+      const col = this.cols[k] && this.cols[k].get(d.sp.toLowerCase());
+      if (col && v !== null) {
+        const nonNum = typeof v !== 'number' && (isNaN(parseFloat(v)) || !isFinite(v));
+        if (col.readOnly || col.calculated || col.personOrGroup || col.lookup || col.hyperlinkOrPicture || col.thumbnail
+          || (col.number || col.currency) && nonNum || col.boolean && typeof v !== 'boolean' && !/^(true|false|0|1)$/i.test(String(v))) {
+          (this.skipped[k] = this.skipped[k] || new Set()).add(d.l); continue; }
+      }
       if (v !== null) {
         if (d.t === 'd') v = String(v).slice(0, 10) + 'T12:00:00Z';
         else if (d.t === 'dt') { const x = new Date(v); v = isNaN(x) ? null : x.toISOString(); }

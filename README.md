@@ -107,3 +107,9 @@ permission **Mail.Send** to the Rab app registration and grant admin consent; wi
 - Arabic: the page runs right-to-left (side panel on the right), with the mirrored stylesheet `css/app.rtl.css` (made from `css/app.css` with rtlcss — re-generate it after changing `app.css`).
 - Texts are translated by `js/17-arabic.js` (dictionary of about 1,100 phrases). Your data is never changed: typed values, drop-down values that are saved, AI answers and documents stay as they are.
 - Printed documents (invoice, voucher, statement) and report pages stay in English.
+
+## Build 14 — Company Info
+- Company data is locked. Only an administrator sees **✏️ Edit company data**; then **💾 Save** or **✖ Cancel**. Other users see it read-only.
+- Save is blocked while a save is running (no double saves).
+- "eTag mismatch" (SharePoint still writing the previous change) is retried automatically.
+- A value whose SharePoint column has another type (Person, Lookup, calculated, a number column getting text — e.g. UpdatedBy made as a Person column by the import) is left out, so the rest of the record saves.

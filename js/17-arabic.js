@@ -1197,7 +1197,13 @@
 "Partially Paid": "مدفوع جزئياً",
 "Overdue": "متأخر",
 "Closed": "مغلق",
-"Paid Fully": "مدفوع بالكامل"
+"Paid Fully": "مدفوع بالكامل",
+"Edit company data": "تعديل بيانات الشركة",
+"Saving…": "جارٍ الحفظ…",
+"Company data is locked so it is not changed by mistake. Press": "بيانات الشركة مقفلة حتى لا تتغير بالخطأ. اضغط",
+"to change it, then": "لتعديلها، ثم",
+"Company data can be changed by an administrator only.": "يمكن للمسؤول فقط تغيير بيانات الشركة.",
+"Company saved ✔": "تم حفظ الشركة ✔"
 };
   var LOW = {}; Object.keys(D).forEach(function (k) { LOW[k.toLowerCase()] = D[k]; });
   var ARROW = { '←': '→', '→': '←', '◀': '▶', '▶': '◀', '‹': '›', '›': '‹', '«': '»', '»': '«', '⇐': '⇒', '⇒': '⇐' };

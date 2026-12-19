@@ -390,3 +390,6 @@ html[data-accent=rab] .sidebar{--sb-track:#0f3a22;--sb-thumb:#c9a227;--sb-thumb-
 .sidebar ::-webkit-scrollbar-button,.sidebar::-webkit-scrollbar-button{display:none;height:0}
 .sidebar ::-webkit-scrollbar-corner{background:var(--sb-track)}
 @supports not selector(::-webkit-scrollbar){.sidebar,.sidebar *{scrollbar-color:var(--sb-thumb) var(--sb-track);scrollbar-width:thin}}
+/* Company Info — locked unless an administrator presses Edit */
+.co-lock{margin:0 0 12px;padding:9px 12px;border-radius:8px;background:rgba(201,162,39,.12);border:1px solid rgba(201,162,39,.45);font-size:13px}
+.co-ro{background:var(--bg-soft,#f6f7f6)!important;color:inherit!important;opacity:1!important;cursor:default}
