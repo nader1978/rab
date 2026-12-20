@@ -134,3 +134,5 @@ permission **Mail.Send** to the Rab app registration and grant admin consent; wi
 - WhatsApp incoming: Power Automate flow → SharePoint list WA_Inbox (new in Settings → SharePoint lists; ⚙ Actions → 📘 Receiving setup explains the flow and Meta webhook).
 - E-mail: Microsoft Graph Mail.Read / Mail.Send (+ .Shared for shared mailboxes) in the Rab app registration.
 - Code: js/19-inbox.js (pages), js/18-messaging.js (sending, windows, WhatsApp sent log).
+
+- Build 22: the e-mail window has the ORBIT layout — From card, To / Cc recipient chips (names from RAB are found; red chip = no address), + Cc, big subject line, message, drop zone with the 3 MB bar, file chips (the invoice PDF / Excel can be switched on or off), Send · Cancel · Outlook draft · Mail app, Ctrl + Enter to send.

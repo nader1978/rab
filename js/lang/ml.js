@@ -1193,5 +1193,21 @@ window.RAB_DICT = {
 "Register your WhatsApp number to reply from RAB:": "RAB-ൽ നിന്ന് മറുപടി നൽകാൻ നിങ്ങളുടെ WhatsApp നമ്പർ രജിസ്റ്റർ ചെയ്യുക:",
 "Loading…": "ലോഡ് ചെയ്യുന്നു…",
 "Receiving WhatsApp messages in RAB": "RAB-ൽ WhatsApp സന്ദേശങ്ങൾ സ്വീകരിക്കൽ",
-"Build the WA_Inbox list": "WA_Inbox ലിസ്റ്റ് നിർമ്മിക്കുക"
+"Build the WA_Inbox list": "WA_Inbox ലിസ്റ്റ് നിർമ്മിക്കുക",
+"Attach files": "ഫയലുകൾ അറ്റാച്ച് ചെയ്യുക",
+"drop them here or": "ഇവിടെ ഇടുക അല്ലെങ്കിൽ",
+"browse": "ബ്രൗസ് ചെയ്യുക",
+"Ctrl + Enter to send": "അയയ്ക്കാൻ Ctrl + Enter",
+"Name or e-mail — press Enter": "പേര് അല്ലെങ്കിൽ ഇ-മെയിൽ — Enter അമർത്തുക",
+"Name or e-mail": "പേര് അല്ലെങ്കിൽ ഇ-മെയിൽ",
+"Write your message…": "നിങ്ങളുടെ സന്ദേശം എഴുതുക…",
+"made when sending": "അയയ്ക്കുമ്പോൾ നിർമ്മിക്കും",
+"not attached": "അറ്റാച്ച് ചെയ്തിട്ടില്ല",
+"Outlook draft": "Outlook ഡ്രാഫ്റ്റ്",
+"Mail app": "മെയിൽ ആപ്പ്",
+"sent by Power Automate": "Power Automate വഴി അയയ്ക്കുന്നു",
+"saved in your Outlook Sent Items": "നിങ്ങളുടെ Outlook Sent Items-ൽ സേവ് ചെയ്യും",
+"opens in Outlook / your mail app": "Outlook / മെയിൽ ആപ്പിൽ തുറക്കും",
+"Sent from your own Microsoft 365 mailbox": "നിങ്ങളുടെ Microsoft 365 മെയിൽബോക്സിൽ നിന്ന് അയയ്ക്കുന്നു",
+"Sent by the company Power Automate flow": "കമ്പനിയുടെ Power Automate ഫ്ലോ വഴി അയയ്ക്കുന്നു"
 };

@@ -1193,5 +1193,21 @@ window.RAB_DICT = {
 "Register your WhatsApp number to reply from RAB:": "Irehistro ang iyong WhatsApp number para sumagot mula sa RAB:",
 "Loading…": "Naglo-load…",
 "Receiving WhatsApp messages in RAB": "Pagtanggap ng WhatsApp sa RAB",
-"Build the WA_Inbox list": "Gawin ang listahang WA_Inbox"
+"Build the WA_Inbox list": "Gawin ang listahang WA_Inbox",
+"Attach files": "Maglakip ng file",
+"drop them here or": "i-drop dito o",
+"browse": "mag-browse",
+"Ctrl + Enter to send": "Ctrl + Enter para ipadala",
+"Name or e-mail — press Enter": "Pangalan o e-mail — pindutin ang Enter",
+"Name or e-mail": "Pangalan o e-mail",
+"Write your message…": "Isulat ang iyong mensahe…",
+"made when sending": "gagawin sa pagpapadala",
+"not attached": "hindi nakalakip",
+"Outlook draft": "Outlook draft",
+"Mail app": "Mail app",
+"sent by Power Automate": "ipinapadala ng Power Automate",
+"saved in your Outlook Sent Items": "naka-save sa iyong Outlook Sent Items",
+"opens in Outlook / your mail app": "bubukas sa Outlook / mail app",
+"Sent from your own Microsoft 365 mailbox": "Ipinapadala mula sa sarili mong Microsoft 365 mailbox",
+"Sent by the company Power Automate flow": "Ipinapadala ng Power Automate flow ng kumpanya"
 };

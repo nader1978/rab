@@ -121,40 +121,96 @@ const RMSG = (() => {
   }
   const fileIc = n => /\.pdf$/i.test(n) ? '📄' : /\.xlsx?$/i.test(n) ? '📊' : /\.(png|jpe?g)$/i.test(n) ? '🖼' : '📎';
 
-  /* the e-mail window. o: { title, to, cc, subject, body, attach:[{k,label,on,make:async()=>({name,type,blob})}], onSent(to) } */
+  /* ---------- address book for the To / Cc chips: e-mails already known in RAB ---------- */
+  function book() {
+    const map = new Map(), add = (addr, name) => { addr = String(addr || '').trim().toLowerCase(); if (!EMAIL.test(addr)) return; if (!map.has(addr) || (!map.get(addr) && name)) map.set(addr, String(name || '').trim()); };
+    const scan = (k, nameOf) => { try { DB.peek(k).forEach(r => Object.keys(r).forEach(f => { if (/mail/i.test(f) && !/Shared|Nrof|Screenshot|Send/i.test(f)) String(r[f] || '').split(/[;,\s]+/).forEach(x => add(x, nameOf(r))); })); } catch (e) { } };
+    scan('cust', r => r.CustomerName || r.Company_Name || r.ContactName || (LISTS.cust && LISTS.cust.title ? LISTS.cust.title(r) : ''));
+    scan('trans', r => r.Contact_Name || r.Company_Name); scan('inq', r => r.InquiryContactName || r.InquiryCompanyName);
+    scan('emp', r => (LISTS.emp && LISTS.emp.title ? LISTS.emp.title(r) : '')); scan('users', r => r.UserName || r.name || '');
+    try { const c = company(); Object.keys(c).filter(k => /^SharedEmails/i.test(k)).forEach(k => String(c[k] || '').split(/[;,\s]+/).forEach(x => add(x, k.replace(/^SharedEmails/, 'Shared ').replace(/([a-z])([A-Z])/g, '$1 $2')))); } catch (e) { }
+    return [...map.entries()].map(([addr, name]) => ({ addr, name }));
+  }
+  const AVC = ['#0b4d27', '#1d4ed8', '#7c3aed', '#b45309', '#0e7490', '#be185d', '#15803d', '#4338ca'];
+  const avc = t => AVC[[...String(t)].reduce((a, c) => a + c.charCodeAt(0), 0) % AVC.length];
+  const kb = n => !n ? '0 KB' : n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  const fIc = n => /\.pdf$/i.test(n) ? '📕' : /\.xlsx?$|\.csv$/i.test(n) ? '📗' : /\.(png|jpe?g|gif|webp)$/i.test(n) ? '🖼' : /\.docx?$/i.test(n) ? '📘' : /\.zip$/i.test(n) ? '🗜' : '📄';
+
+  /* the e-mail window. o: { title, to, cc, subject, body, attach:[{k,label,on,make:async()=>({name,type,blob})}], pick, onSent(to) } */
   function mailDialog(o) {
-    const c = mailCfg(), sig = c.sig ? '\n\n' + c.sig : '', ok = canSend();
-    const cc = o.cc != null ? o.cc : list([c.cc, myMail()].filter(Boolean).join(';')).filter((x, i, a) => a.indexOf(x) === i).join('; ');
-    const how = ok ? (c.method === 'flow' ? 'The company Power Automate flow sends it.' : 'Sent from your own Microsoft 365 mailbox — a copy is saved in your Sent Items. The first time, Microsoft asks you to allow RAB to send mail.')
-      : c.method === 'mailapp' ? 'Direct sending is off: use 📨 Outlook draft (opens in Outlook with the files attached) or ✉ Open in mail app.' : 'Not connected to Microsoft 365 (demo data): use 📨 Outlook draft or ✉ Open in mail app.';
-    const from = ok ? (c.method === 'flow' ? 'Power Automate flow' : (myMail() || 'your Microsoft 365 mailbox')) : 'your mail app / Outlook';
-    const pick = o.pick ? `<label class="sw-file sw-pick"><span class="sw-fi">➕</span><span><b>Add files</b><small id="rmPickL">up to about 3 MB in total</small></span><input type="file" id="rmPick" multiple hidden></label>` : '';
-    const att = (o.attach || []).map(a => `<label class="sw-file"><input type="checkbox" data-att="${a.k}"${a.on ? ' checked' : ''}><span class="sw-fi">${fileIc(a.k === 'pdf' ? 'x.pdf' : a.k === 'xl' ? 'x.xlsx' : '')}</span><span><b>${esc(a.label.replace(/^Attach\s+/i, ''))}</b><small>${esc(o.title || '')}.${a.k === 'xl' ? 'xlsx' : 'pdf'}</small></span></label>`).join('');
-    const w = win({ key: 'mail', icon: '📧', title: 'E-mail', sub: o.title || '', w: 940, h: 640,
-      body: `<div class="sw-grid"><div class="sw-main">
-          <div class="sw-row"><label>To</label><input id="rmTo" value="${esc(o.to || '')}" placeholder="customer@example.com — several: separate with ; or ,"></div>
-          <div class="sw-row"><label>Cc</label><input id="rmCc" value="${esc(cc)}"></div>
-          <div class="sw-row"><label>Subject</label><input id="rmSu" value="${esc(o.subject || '')}"></div>
-          <div class="sw-msg"><label>Message</label><textarea id="rmBo">${esc((o.body || '') + sig)}</textarea></div></div>
-        <aside class="sw-side">${att || pick ? `<div class="sw-card"><h5>📎 Attachments</h5>${att}${pick}</div>` : ''}
-          <div class="sw-card"><h5>📤 Sending</h5><div class="sw-kv"><span>Method</span><b>${esc(methodName(c.method))}</b></div><div class="sw-kv"><span>From</span><b>${esc(from)}</b></div><p>${esc(how)}</p></div></aside></div>`,
-      foot: [{ label: 'Cancel', cls: 'ghost' }, { label: '📨 Outlook draft (.eml)', cls: 'secondary', onClick: () => run('eml') }, { label: '✉ Open in mail app', cls: ok ? 'secondary' : 'success', onClick: () => run('app') },
-        ...(ok ? [{ label: sendLabel(), cls: 'success', onClick: () => run('send') }] : [])] });
-    const val = id => w.q('#' + id).value.trim();
-    async function files() { const out = []; for (const a of (o.attach || [])) { const cb = w.q(`[data-att="${a.k}"]`); if (cb && cb.checked) out.push(await a.make()); } const pk = w.q('#rmPick'); if (pk) [...pk.files].forEach(f => out.push({ name: f.name, type: f.type || 'application/octet-stream', blob: f })); return out; }
-    if (o.pick) w.q('#rmPick').onchange = e => { const fs = [...e.target.files]; w.q('#rmPickL').textContent = fs.length ? fs.map(f => f.name).join(', ') + ' · ' + Math.round(fs.reduce((a, f) => a + f.size, 0) / 1024) + ' KB' : 'up to about 3 MB in total'; };
-    let busy = false; setTimeout(() => { const t = w.q(o.to ? '#rmBo' : '#rmTo'); if (t) t.focus(); }, 50);
+    const c = mailCfg(), sig = c.sig ? '\n\n' + c.sig : '', ok = canSend(), MAX = 3 * 1024 * 1024;
+    const ccInit = o.cc != null ? o.cc : list([c.cc, myMail()].filter(Boolean).join(';')).filter((x, i, a) => a.indexOf(x) === i).join('; ');
+    const me_ = me(), from = ok ? (c.method === 'flow' ? 'the company Power Automate flow' : (myMail() || 'your Microsoft 365 account')) : 'your mail app / Outlook';
+    const sub = ok ? (c.method === 'flow' ? 'Sent by the company Power Automate flow' : 'Sent from your own Microsoft 365 mailbox') : c.method === 'mailapp' ? 'Direct sending is off — Outlook draft or your mail app' : 'Not connected to Microsoft 365 (demo data) — Outlook draft or your mail app';
+    const pill = ok ? (c.method === 'flow' ? '⚡ sent by Power Automate' : '📤 saved in your Outlook Sent Items') : '📨 opens in Outlook / your mail app';
+    const AB = book();
+    const w = win({ key: 'mail', icon: '✉', title: o.title && o.title !== 'New e-mail' ? 'E-mail — ' + o.title : 'New e-mail', sub, w: 760, h: 760,
+      body: `<div class="em">
+        <div class="em-from"><span class="em-av" style="background:${avc(me_)}">${esc((me_ || '?')[0].toUpperCase())}</span><div class="em-fx"><small>From</small><b data-notr>${esc(me_)}</b> <span class="em-addr" data-notr>&lt;${esc(from)}&gt;</span></div><span class="em-pill">${pill}</span></div>
+        <div class="em-row" data-row="to"><label>To</label><div class="em-chips" data-box="to"><input type="text" class="em-in" data-in="to" list="emBook" placeholder="Name or e-mail — press Enter" autocomplete="off"></div><button type="button" class="em-cc" data-a="cc">+ Cc</button></div>
+        <div class="em-row" data-row="cc" hidden><label>Cc</label><div class="em-chips" data-box="cc"><input type="text" class="em-in" data-in="cc" list="emBook" placeholder="Name or e-mail" autocomplete="off"></div></div>
+        <datalist id="emBook">${AB.map(x => `<option value="${esc(x.addr)}">${esc(x.name)}</option>`).join('')}</datalist>
+        <input type="text" class="em-subj" id="rmSu" value="${esc(o.subject || '')}" placeholder="Subject">
+        <textarea class="em-body" id="rmBo" placeholder="Write your message…">${esc((o.body || '') + sig)}</textarea>
+        <label class="em-drop" id="emDrop"><span class="em-clip">📎</span><span class="em-dx"><span><b>Attach files</b> — drop them here or <u>browse</u></span><span class="em-bar"><i id="emBarI"></i></span><small id="emSize">0 KB of 3 MB</small></span><input type="file" id="rmPick" multiple hidden></label>
+        <div class="em-files" id="emFiles"></div></div>`,
+      foot: [{ label: '✉ Send', cls: 'success', onClick: () => run(ok ? 'send' : 'app') }, { label: 'Cancel', cls: 'ghost' }, { label: '📨 Outlook draft', cls: 'secondary', onClick: () => run('eml') }, ...(ok ? [{ label: '✉ Mail app', cls: 'secondary', onClick: () => run('app') }] : [])] });
+    w.el.classList.add('sw-em');
+    const st = w.status; w.q('.sw-st').insertAdjacentHTML('afterend', '<span class="em-kh">Ctrl + Enter to send</span>');
+    const G = (o.attach || []).map(a => ({ a, on: !!a.on, name: (o.title || 'document') + '.' + (a.k === 'xl' ? 'xlsx' : 'pdf') })), P = [];
+    const total = () => P.reduce((t, f) => t + f.size, 0);
+    /* ---- recipient chips ---- */
+    const R = { to: [], cc: [] };
+    const resolve = t => { t = String(t || '').trim().replace(/^["'<]+|[">']+$/g, ''); if (!t) return null; const m = /<([^>]+)>/.exec(t); if (m) t = m[1];
+      if (EMAIL.test(t)) { const hit = AB.find(x => x.addr === t.toLowerCase()); return { addr: t.toLowerCase(), name: hit ? hit.name : '', ok: true }; }
+      const L = lc => String(lc || '').toLowerCase(), hit = AB.find(x => L(x.name) === L(t)) || AB.filter(x => L(x.name).includes(L(t)));
+      if (Array.isArray(hit)) return hit.length === 1 ? { addr: hit[0].addr, name: hit[0].name, ok: true } : { addr: t, name: '', ok: false };
+      return hit ? { addr: hit.addr, name: hit.name, ok: true } : { addr: t, name: '', ok: false }; };
+    const paintChips = k => { const box = w.q(`[data-box="${k}"]`), inp = box.querySelector('.em-in'); box.querySelectorAll('.em-chip').forEach(x => x.remove());
+      R[k].forEach((r, i) => inp.insertAdjacentHTML('beforebegin', `<span class="em-chip${r.ok ? '' : ' bad'}" title="${esc(r.name ? r.name + ' <' + r.addr + '>' : r.addr)}" data-notr><span class="em-ca" style="background:${r.ok ? avc(r.addr) : '#dc2626'}">${esc((r.name || r.addr)[0].toUpperCase())}</span>${esc(r.ok ? r.addr : r.addr)}<button type="button" data-x="${k}:${i}" title="Remove">×</button></span>`)); check(); };
+    const addTxt = (k, txt) => { String(txt || '').split(/[;,\n]+/).map(x => x.trim()).filter(Boolean).forEach(t => { const r = resolve(t); if (r && !R[k].some(x => x.addr === r.addr)) R[k].push(r); }); paintChips(k); };
+    ['to', 'cc'].forEach(k => { const inp = w.q(`[data-in="${k}"]`);
+      inp.addEventListener('keydown', e => { if (['Enter', 'Tab', ',', ';'].includes(e.key) && inp.value.trim()) { e.preventDefault(); addTxt(k, inp.value); inp.value = ''; } else if (e.key === 'Backspace' && !inp.value && R[k].length) { R[k].pop(); paintChips(k); } });
+      inp.addEventListener('blur', () => { if (inp.value.trim()) { addTxt(k, inp.value); inp.value = ''; } });
+      inp.addEventListener('input', () => { if (/[;,]$/.test(inp.value)) { addTxt(k, inp.value); inp.value = ''; } else if (AB.some(x => x.addr === inp.value.trim().toLowerCase())) { addTxt(k, inp.value); inp.value = ''; } });
+      inp.addEventListener('paste', e => { const t = (e.clipboardData || window.clipboardData).getData('text'); if (/[;,\n]/.test(t)) { e.preventDefault(); addTxt(k, t); } });
+      w.q(`[data-box="${k}"]`).addEventListener('click', e => { if (e.target === e.currentTarget) inp.focus(); }); });
+    addTxt('to', o.to || ''); addTxt('cc', ccInit); if (R.cc.length) w.q('[data-row="cc"]').hidden = false, w.q('[data-a="cc"]').hidden = true;
+    w.el.addEventListener('click', e => { const x = e.target.closest('[data-x]'); if (x) { const [k, i] = x.dataset.x.split(':'); R[k].splice(+i, 1); paintChips(k); return; }
+      if (e.target.closest('[data-a="cc"]')) { w.q('[data-row="cc"]').hidden = false; w.q('[data-a="cc"]').hidden = true; w.q('[data-in="cc"]').focus(); }
+      const f = e.target.closest('[data-f]'); if (f) { const [t, i] = f.dataset.f.split(':'); if (t === 'g') { G[+i].on = !G[+i].on; } else P.splice(+i, 1); files(); } });
+    /* ---- attachments: the document (PDF / Excel, made when sending) + files picked or dropped ---- */
+    function files() {
+      w.q('#emFiles').innerHTML = G.map((g, i) => `<span class="em-file${g.on ? '' : ' off'}" title="${g.on ? 'Click × to leave it out' : 'Click to attach'}"><span>${fIc(g.name)}</span><b data-notr>${esc(g.name)}</b><small>${g.on ? 'made when sending' : 'not attached'}</small><button type="button" data-f="g:${i}">${g.on ? '×' : '＋'}</button></span>`).join('')
+        + P.map((f, i) => `<span class="em-file"><span>${fIc(f.name)}</span><b data-notr>${esc(f.name)}</b><small>${kb(f.size)}</small><button type="button" data-f="p:${i}" title="Remove">×</button></span>`).join('');
+      const t = total(), pc = Math.min(100, t / MAX * 100); w.q('#emBarI').style.width = pc + '%'; w.q('#emBarI').style.background = t > MAX ? '#dc2626' : '#16a34a';
+      w.q('#emSize').textContent = kb(t) + ' of 3 MB' + (G.some(g => g.on) ? ' + the document' : ''); check();
+    }
+    const addFiles = list_ => { [...list_].forEach(f => { if (!P.some(x => x.name === f.name && x.size === f.size)) P.push(f); }); files(); };
+    w.q('#rmPick').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+    const dz = w.q('#emDrop'); ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('hot'); }));
+    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('hot'); }));
+    dz.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+    w.el.querySelector('.sw-b').addEventListener('dragover', e => e.preventDefault()); w.el.querySelector('.sw-b').addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+    function check() { const bad = R.to.concat(R.cc).filter(r => !r.ok); if (bad.length) st('<span class="sw-err">No e-mail address found for: ' + esc(bad.map(r => r.addr).join(', ')) + ' — remove the red chip(s).</span>'); else if (total() > MAX && ok && c.method === 'graph') st('<span class="sw-err">The files are over 3 MB — remove some, or use 📨 Outlook draft.</span>'); else st(''); return !bad.length; }
+    files();
+    w.el.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(ok ? 'send' : 'app'); } });
+    setTimeout(() => { const t = R.to.length ? w.q('#rmBo') : w.q('[data-in="to"]'); if (t) t.focus(); }, 60);
+    let busy = false;
     async function run(kind) {
-      if (busy) return; const m = { to: val('rmTo'), cc: val('rmCc'), subject: val('rmSu'), text: w.q('#rmBo').value };
-      if (kind === 'send' && !list(m.to).length) { w.q('#rmTo').focus(); return w.status('<span class="sw-warn">⚠ Enter at least one e-mail address in To.</span>'); }
-      busy = true; w.btns(false); w.status('⏳ Preparing…');
+      if (busy) return; ['to', 'cc'].forEach(k => { const i = w.q(`[data-in="${k}"]`); if (i.value.trim()) { addTxt(k, i.value); i.value = ''; } });
+      if (!check()) return;
+      const m = { to: R.to.map(r => r.addr).join('; '), cc: R.cc.map(r => r.addr).join('; '), subject: w.q('#rmSu').value.trim(), text: w.q('#rmBo').value };
+      if (kind === 'send' && !R.to.length) { w.q('[data-in="to"]').focus(); return st('<span class="sw-err">Enter at least one recipient.</span>'); }
+      if (kind === 'send' && !m.subject && !m.text.trim()) return st('<span class="sw-err">Write a subject or a message.</span>');
+      busy = true; w.btns(false); st('⏳ Preparing…');
       try {
-        m.files = await files();
+        m.files = []; for (const g of G) if (g.on) m.files.push(await g.a.make()); P.forEach(f => m.files.push({ name: f.name, type: f.type || 'application/octet-stream', blob: f }));
         if (kind === 'eml') { const n = await emlDraft(m); w.close(); toast('📨 ' + n + ' downloaded — double-click it to open in Outlook, check and Send.', 'success', 8000); Activity.add('📧', 'Outlook draft: ' + m.subject); }
         else if (kind === 'app') { m.files.forEach(f => dl(f.blob, f.name)); w.close(); location.href = `mailto:${encodeURIComponent(m.to)}?cc=${encodeURIComponent(m.cc)}&subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.text + (m.files.length ? '\n\n[Attach: ' + m.files.map(f => f.name).join(', ') + ']' : ''))}`; }
-        else { w.status('⏳ Sending…'); const r = await mailSend(m); w.close(); toast('📧 ' + m.subject + ': ' + r, 'success', 7000); Activity.add('📧', 'E-mailed ' + m.subject + ' to ' + m.to); }
+        else { st('⏳ Sending…'); const r = await mailSend(m); st('<span class="sw-ok">✔ Sent to ' + esc(m.to) + '</span>'); setTimeout(() => w.close(), 900); toast('📧 ' + (m.subject || 'E-mail') + ': ' + r, 'success', 7000); Activity.add('📧', 'E-mailed ' + (m.subject || '') + ' to ' + m.to); }
         if (o.onSent && kind !== 'app') try { o.onSent(m.to); } catch (e) { }
-      } catch (e) { w.status('<span class="sw-err">✘ ' + esc(e.message) + '</span>'); w.btns(true); } finally { busy = false; }
+      } catch (e) { st('<span class="sw-err">✘ ' + esc(e.message) + '</span>'); w.btns(true); } finally { busy = false; }
     }
     return w;
   }
@@ -380,6 +436,29 @@ const RMSG = (() => {
     .sw-r-ne,.sw-r-nw,.sw-r-se,.sw-r-sw{width:16px;height:16px}.sw-r-ne{top:-3px;right:-3px;cursor:nesw-resize}.sw-r-sw{bottom:-3px;left:-3px;cursor:nesw-resize}.sw-r-nw{top:-3px;left:-3px;cursor:nwse-resize}
     .sw-r-se{bottom:-2px;right:-2px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,var(--rab-gold,#c9a227) 50%,var(--rab-gold,#c9a227) 60%,transparent 60%,transparent 70%,var(--rab-gold,#c9a227) 70%,var(--rab-gold,#c9a227) 80%,transparent 80%)}
     .sw.max .sw-r{display:none}
+    .sw-em .sw-b{background:var(--card,#fff);padding:14px 18px}
+    .em{display:flex;flex-direction:column;gap:10px;min-height:100%}
+    .em-from{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:rgba(11,77,39,.06);border:1px solid rgba(11,77,39,.18)}
+    .em-av,.em-ca{display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;border-radius:50%;flex:none}.em-av{width:36px;height:36px;font-size:15px}
+    .em-fx{flex:1;min-width:0;line-height:1.3}.em-fx small{display:block;color:var(--muted,#64748b);font-size:11px}.em-addr{color:var(--muted,#64748b);font-size:12.5px}
+    .em-pill{font-size:11.5px;background:var(--card,#fff);border:1px solid rgba(11,77,39,.2);border-radius:999px;padding:4px 10px;white-space:nowrap;color:var(--rab-green,#0b4d27)}
+    .em-row{display:flex;align-items:flex-start;gap:10px;border-bottom:1px solid var(--border,#e2e8f0);padding:4px 0 8px}.em-row[hidden]{display:none}.em-row>label{width:34px;flex:none;font-weight:700;font-size:13px;padding-top:7px;color:var(--muted,#475569)}
+    .em-chips{flex:1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:34px;cursor:text}
+    .em-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 6px 3px 3px;border-radius:999px;background:rgba(29,78,216,.08);border:1px solid rgba(29,78,216,.25);font-size:12.5px;font-weight:600;color:var(--text,#1e293b);max-width:100%}
+    .em-chip.bad{background:rgba(220,38,38,.07);border-color:rgba(220,38,38,.45);color:#b91c1c}.em-ca{width:20px;height:20px;font-size:10.5px}
+    .em-chip button{border:0;background:transparent;color:inherit;opacity:.6;cursor:pointer;font-size:14px;line-height:1;padding:0 2px}.em-chip button:hover{opacity:1}
+    .em-in{flex:1;min-width:160px;border:0!important;outline:0;background:transparent!important;box-shadow:none!important;padding:6px 2px!important;font:inherit;color:inherit;margin:0}
+    .em-in::-webkit-calendar-picker-indicator{display:none!important}.em-cc{border:0;background:transparent;color:#4338ca;font-weight:700;cursor:pointer;padding:7px 4px;font-size:12.5px}.em-cc[hidden]{display:none}
+    .em-subj{border:0!important;border-bottom:1px solid var(--border,#e2e8f0)!important;border-radius:0!important;box-shadow:none!important;font-size:17px!important;font-weight:700;padding:8px 2px!important;background:transparent!important;color:inherit;outline:0}
+    .em-body{flex:1;min-height:170px;resize:none;border:1px solid var(--border,#e2e8f0);border-radius:12px;padding:12px 14px;font:inherit;line-height:1.55;background:var(--card,#fff);color:inherit}
+    .em-drop{display:flex;align-items:center;gap:12px;padding:10px 16px;border:2px dashed var(--border,#cbd5e1);border-radius:12px;cursor:pointer;font-weight:400;transition:.15s}.em-drop:hover,.em-drop.hot{border-color:#16a34a;background:rgba(22,163,74,.06)}
+    .em-clip{font-size:22px}.em-dx{display:flex;flex-direction:column;gap:3px;font-size:13px}.em-dx u{cursor:pointer}.em-bar{display:block;width:120px;height:5px;border-radius:9px;background:var(--border,#e2e8f0);overflow:hidden}.em-bar i{display:block;height:100%;width:0;background:#16a34a;transition:width .2s}.em-dx small{color:var(--muted,#64748b);font-size:11px}
+    .em-files{display:flex;flex-wrap:wrap;gap:8px}.em-files:empty{display:none}
+    .em-file{display:inline-flex;align-items:center;gap:7px;padding:6px 8px 6px 10px;border-radius:10px;border:1px solid var(--border,#e2e8f0);background:var(--bg-soft,#f8fafc);font-size:12.5px;max-width:100%}
+    .em-file b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}.em-file small{color:var(--muted,#64748b);font-size:11px;white-space:nowrap}
+    .em-file button{border:0;background:transparent;cursor:pointer;opacity:.6;font-size:14px;color:inherit;padding:0 3px}.em-file button:hover{opacity:1}.em-file.off{border-style:dashed;opacity:.65}
+    .em-kh{font-size:11.5px;color:var(--muted,#64748b);white-space:nowrap}
+    .sw-em .sw-bt{justify-content:flex-start;order:0}.sw-em .sw-st{order:1;flex:1}.sw-em .em-kh{order:2}
     .sw-ok{color:#16a34a;font-weight:600}.sw-err{color:#dc2626}.sw-warn{color:#b45309}
     #swDock{position:fixed;bottom:12px;right:12px;z-index:2147483000;display:flex;gap:8px;flex-wrap:wrap-reverse;justify-content:flex-end}
     .sw-tab{border:0;border-radius:999px;padding:9px 16px;background:var(--acc-grad,#0b4d27);color:#fff;font-weight:700;box-shadow:0 10px 24px -8px rgba(0,0,0,.5);border-bottom:2px solid var(--rab-gold,#c9a227);cursor:pointer}
