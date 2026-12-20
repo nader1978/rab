@@ -95,6 +95,7 @@ body.dark .rv-stage{background:#0b1220}
       if (a === 'xlsx') { await ctl.ready; dl(xlsxBlob(ctl), name + '.xlsx'); Activity.add('⬇', 'Excel ' + name); return; }
       if (a === 'copy') { await ctl.ready; await navigator.clipboard.writeText(tablesText(ctl)); return toast('Copied — paste into Excel, Outlook or Teams ✔', 'success'); }
       if (a === 'mail') return mailDialog(ctl, name);
+      if (a === 'wa' && window.RMSG) { const o = sp.o || {}; return RMSG.waDialog({ title: name, name: o.mailName || '', phone: o.phone || '', text: shareText(sp), make: async () => ({ name: name + '.pdf', type: 'application/pdf', blob: await busy(ctl, '⏳ Making the PDF…', () => pdfBlob(ctl)) }) }); }
       if (a === 'share' || a === 'wa') {
         const b = await busy(ctl, '⏳ Making the PDF…', () => pdfBlob(ctl)), file = new File([b], name + '.pdf', { type: 'application/pdf' }), text = shareText(sp);
         if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name, text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -114,6 +115,13 @@ body.dark .rv-stage{background:#0b1220}
     return r.accessToken;
   }
   function mailDialog(ctl, name) {
+    if (window.RMSG) {   /* the shared e-mail window (js/18-messaging.js): Microsoft 365 / Power Automate / Outlook draft / mail app */
+      const sp = ctl.spec, c = company(), o = sp.o || {}, sig = RMSG.mailCfg().sig;
+      const body = `Dear ${o.mailName || 'Sir / Madam'},\n\nPlease find attached the ${sp.title.toLowerCase()}${o.no ? ' ' + o.no : ''}.\n\n${(o.meta || []).filter(x => x[1] !== '' && x[1] != null).map(x => x[0] + ': ' + x[1]).join('\n')}` + (sig ? '' : `\n\nKind regards,\n${me()}\n${c.CompanyFullName || ''}${c.TelephoneNumber ? '\n' + c.TelephoneNumber : ''}`);
+      return RMSG.mailDialog({ title: name, to: o.mailTo || '', subject: `${sp.title}${o.no ? ' ' + o.no : ''} — ${c.CompanyFullName || ''}`, body,
+        attach: [{ k: 'pdf', label: 'Attach PDF', on: true, make: async () => ({ name: name + '.pdf', type: 'application/pdf', blob: await busy(ctl, '⏳ Making the PDF…', () => pdfBlob(ctl)) }) },
+          { k: 'xl', label: 'Attach Excel', on: false, make: async () => { await ctl.ready; return { name: name + '.xlsx', type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', blob: xlsxBlob(ctl) }; } }] });
+    }
     const sp = ctl.spec, c = company(), o = sp.o || {}, live = cfg().mode === 'sp';
     const subj = `${sp.title}${o.no ? ' ' + o.no : ''} — ${c.CompanyFullName || ''}`;
     const body = `Dear ${o.mailName || 'Sir / Madam'},\n\nPlease find attached the ${sp.title.toLowerCase()}${o.no ? ' ' + o.no : ''}.\n\n${(o.meta || []).filter(x => x[1] !== '' && x[1] != null).map(x => x[0] + ': ' + x[1]).join('\n')}\n\nKind regards,\n${me()}\n${c.CompanyFullName || ''}${c.TelephoneNumber ? '\n' + c.TelephoneNumber : ''}`;

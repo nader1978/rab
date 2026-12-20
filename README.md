@@ -119,3 +119,9 @@ permission **Mail.Send** to the Rab app registration and grant admin consent; wi
 - Arabic and Urdu run right-to-left (css/app.rtl.css). Hindi, Malayalam and Filipino keep the normal layout.
 - Engine: js/17-languages.js (replaces js/17-arabic.js). Dictionaries: js/lang/ar.js, ur.js, hi.js, ml.js, tl.js — only the chosen one is loaded.
 - To add a phrase: add the English text and its translation to each js/lang file.
+
+## E-mail & WhatsApp — build 18 (same as NFPC ORBIT 878)
+- Settings → 📧 E-mail & 🟢 WhatsApp.
+- E-mail (admin, all users, RAB_SystemSettings "Mail_RAB"): Microsoft 365 (Graph sendMail, needs Mail.Send) · Power Automate flow (HTTP POST URL; JSON {to, cc, subject, bodyHtml, sender, attachments}) · Mail app only. Default Cc, signature, test e-mail. Every e-mail window also has 📨 Outlook draft (.eml) and ✉ Open in mail app.
+- WhatsApp (each user, kept on this device): WhatsApp Business Cloud API (Phone number ID + token + optional template for the 24-hour rule) or own HTTPS gateway (JSON {from, to, message, fileName, mimeType, fileBase64}). 🚀 Send now sends the PDF; 💬 Open chat = wa.me + PDF downloaded. Default country code 971; numbers remembered.
+- Used by: invoice / voucher 📧 E-mail and 🟢 WhatsApp, the document viewer, the Report Center and inquiries. Code: js/18-messaging.js.

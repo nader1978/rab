@@ -204,8 +204,10 @@ page('trans', 'Sales & Purchases', '🧾', 'Invoices, Purchases & Payment', 'One
     $('#tInv', v).onclick = () => (isSalesType(h.TransectionType) ? printInvoice(h) : printVoucher([h]));
     $('#tPV', v) && ($('#tPV', v).onclick = () => printVoucher([h], true));
     $('#tSOA', v).onclick = () => printSOA(h.Company_Name);
-    $('#tMail', v).onclick = () => { const s = `${h.TransectionType} ${h.Transection_Nr} — ${company().CompanyFullName || ''}`; const b = `Dear ${h.Contact_Name || 'Customer'},\n\nPlease find the details of ${h.TransectionType} ${h.Transection_Nr} dated ${fdate(h.Transection_Date)}.\nAmount: ${h.Transection_Currency || 'AED'} ${money(h.Transection_Amount)}\nPaid: ${money(h.Paid_Amount)}\nBalance: ${money(h.Bal_Trans_Amount)}\n\nRegards,\n${me()}`; location.href = `mailto:${encodeURIComponent(h.Client_Email || '')}?subject=${encodeURIComponent(s)}&body=${encodeURIComponent(b)}`; };
-    $('#tWA', v).onclick = () => { let p = String(h.Driver_Contact_Nr || '').replace(/\D/g, ''); if (p.startsWith('0')) p = '971' + p.slice(1); const msg = `${company().CompanyFullName || 'RAB'}: ${h.TransectionType} ${h.Transection_Nr} — ${h.Transection_Currency || 'AED'} ${money(h.Transection_Amount)}, balance ${money(h.Bal_Trans_Amount)}. Thank you.`; window.open(`https://wa.me/${p}?text=${encodeURIComponent(msg)}`, '_blank'); };
+    /* 📧 / 🟢: the invoice (or voucher) opens in the document viewer, then the e-mail / WhatsApp window with the PDF (js/18-messaging.js) */
+    const docSend = how => { DOC_CAP = []; let sp; try { isSalesType(h.TransectionType) ? printInvoice(h) : printVoucher([h]); sp = DOC_CAP[0]; } finally { DOC_CAP = null; } if (!sp || !window.RV) return; const o = sp.o = sp.o || {}; if (!o.mailTo) o.mailTo = h.Client_Email || ''; if (!o.phone) o.phone = h.Driver_Contact_Nr || ''; if (!o.mailName) o.mailName = h.Contact_Name || h.Company_Name || ''; const ctl = RV.open(sp); setTimeout(() => RV.act(ctl, how), 350); };
+    $('#tMail', v).onclick = () => docSend('mail');
+    $('#tWA', v).onclick = () => docSend('wa');
   }
   async function save(quiet) {
     if (!validate(v, ['TransectionType', 'Transection_Date', 'Company_Name'])) return false;
