@@ -1147,5 +1147,16 @@ window.RAB_DICT = {
 "Save + send a test to my number": "सहेजें + मेरे नंबर पर परीक्षण भेजें",
 "Remove": "हटाएँ",
 "change": "बदलें",
-"recent:": "हाल के:"
+"recent:": "हाल के:",
+"Attachments": "संलग्नक",
+"Attachment": "संलग्नक",
+"Two ways to send": "भेजने के दो तरीके",
+"Method": "तरीका",
+"Template": "टेम्पलेट",
+"Minimise": "छोटा करें",
+"Maximise / restore": "बड़ा / पुनर्स्थापित करें",
+"Restore": "पुनर्स्थापित करें",
+"Phone number ID": "फ़ोन नंबर ID",
+"Access token": "एक्सेस टोकन",
+"Token": "टोकन"
 };

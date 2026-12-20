@@ -1147,5 +1147,16 @@ window.RAB_DICT = {
 "Save + send a test to my number": "I-save + magpadala ng test sa aking numero",
 "Remove": "Alisin",
 "change": "baguhin",
-"recent:": "kamakailan:"
+"recent:": "kamakailan:",
+"Attachments": "Mga attachment",
+"Attachment": "Attachment",
+"Two ways to send": "Dalawang paraan ng pagpapadala",
+"Method": "Paraan",
+"Template": "Template",
+"Minimise": "I-minimize",
+"Maximise / restore": "I-maximize / ibalik",
+"Restore": "Ibalik",
+"Phone number ID": "Phone number ID",
+"Access token": "Access token",
+"Token": "Token"
 };

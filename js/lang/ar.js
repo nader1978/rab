@@ -1148,5 +1148,16 @@ window.RAB_DICT = {
 "Save + send a test to my number": "حفظ + إرسال رسالة تجريبية إلى رقمي",
 "Remove": "إزالة",
 "change": "تغيير",
-"recent:": "الأخيرة:"
+"recent:": "الأخيرة:",
+"Attachments": "المرفقات",
+"Attachment": "المرفق",
+"Two ways to send": "طريقتان للإرسال",
+"Method": "الطريقة",
+"Template": "القالب",
+"Minimise": "تصغير",
+"Maximise / restore": "تكبير / استعادة",
+"Restore": "استعادة",
+"Phone number ID": "معرّف رقم الهاتف",
+"Access token": "رمز الوصول",
+"Token": "الرمز"
 };

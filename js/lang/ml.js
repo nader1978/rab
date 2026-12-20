@@ -1147,5 +1147,16 @@ window.RAB_DICT = {
 "Save + send a test to my number": "സേവ് ചെയ്ത് എന്റെ നമ്പറിലേക്ക് ടെസ്റ്റ് അയയ്ക്കുക",
 "Remove": "നീക്കം ചെയ്യുക",
 "change": "മാറ്റുക",
-"recent:": "സമീപകാലം:"
+"recent:": "സമീപകാലം:",
+"Attachments": "അറ്റാച്ച്മെന്റുകൾ",
+"Attachment": "അറ്റാച്ച്മെന്റ്",
+"Two ways to send": "അയയ്ക്കാൻ രണ്ട് വഴികൾ",
+"Method": "രീതി",
+"Template": "ടെംപ്ലേറ്റ്",
+"Minimise": "ചെറുതാക്കുക",
+"Maximise / restore": "വലുതാക്കുക / പുനഃസ്ഥാപിക്കുക",
+"Restore": "പുനഃസ്ഥാപിക്കുക",
+"Phone number ID": "ഫോൺ നമ്പർ ID",
+"Access token": "ആക്സസ് ടോക്കൺ",
+"Token": "ടോക്കൺ"
 };

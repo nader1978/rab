@@ -125,3 +125,5 @@ permission **Mail.Send** to the Rab app registration and grant admin consent; wi
 - E-mail (admin, all users, RAB_SystemSettings "Mail_RAB"): Microsoft 365 (Graph sendMail, needs Mail.Send) · Power Automate flow (HTTP POST URL; JSON {to, cc, subject, bodyHtml, sender, attachments}) · Mail app only. Default Cc, signature, test e-mail. Every e-mail window also has 📨 Outlook draft (.eml) and ✉ Open in mail app.
 - WhatsApp (each user, kept on this device): WhatsApp Business Cloud API (Phone number ID + token + optional template for the 24-hour rule) or own HTTPS gateway (JSON {from, to, message, fileName, mimeType, fileBase64}). 🚀 Send now sends the PDF; 💬 Open chat = wa.me + PDF downloaded. Default country code 971; numbers remembered.
 - Used by: invoice / voucher 📧 E-mail and 🟢 WhatsApp, the document viewer, the Report Center and inquiries. Code: js/18-messaging.js.
+
+- Build 19: the e-mail, WhatsApp and "My WhatsApp number" windows are floating windows — drag by the header, resize from any edge or corner, – minimise (tab at the bottom right), ▢ maximise / restore (or double-click the header), ✕ close / Esc. Size and place are remembered.
