@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RAB Sales &amp; Expenses System</title>
+<link rel="icon" type="image/png" href="img/favicon.png" />
+<!-- start-up screen: a circle that fills with dark green as the files load, gold wave on top (like ORBIT's "Liquid circle") -->
+<script>
+(function () {
+  var EXPECT = 20;   /* number of script + style files this page loads (update when adding a file) */
+  var d = document, root = d.documentElement, t0 = Date.now(), total = 0, done = 0, seen = [], fin = false;
+  var st = d.createElement('style');
+  st.textContent = '#rabBoot{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;flex-direction:column;container-type:size;color:#fff;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:radial-gradient(120% 90% at 50% 40%,#14251b 0%,#0d1511 55%,#090e0b 100%);opacity:1;transition:opacity .45s ease}'
+    + '#rabBoot.out{opacity:0;pointer-events:none}'
+    + '#rabBoot .rb-c{position:relative;width:min(36cqmin,360px);height:min(36cqmin,360px);border-radius:50%;overflow:hidden;border:2px solid rgba(201,162,39,.75);background:radial-gradient(circle at 50% 35%,#18221c,#101813);box-shadow:0 0 0 7px rgba(201,162,39,.08),0 0 60px rgba(14,122,58,.25),inset 0 0 40px rgba(0,0,0,.45)}'
+    + '#rabBoot .rb-l{position:absolute;left:0;right:0;bottom:0;height:4%;transition:height .35s ease;background:linear-gradient(180deg,#0e7a3a 0%,#0b5a2c 55%,#073d1e 100%)}'
+    + '#rabBoot .rb-w{position:absolute;left:0;bottom:100%;width:200%;height:28px;margin-bottom:-2px;animation:rbWave 3.6s linear infinite}'
+    + '#rabBoot .rb-w.b{animation-duration:5.2s;animation-direction:reverse;opacity:.55;height:34px}'
+    + '#rabBoot .rb-w svg{display:block;width:100%;height:100%}'
+    + '@keyframes rbWave{from{transform:translateX(0)}to{transform:translateX(-50%)}}'
+    + '#rabBoot .rb-t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;z-index:2;text-shadow:0 2px 10px rgba(0,0,0,.45)}'
+    + '#rabBoot .rb-p{font-size:min(7.5cqmin,74px);font-weight:700;line-height:1}'
+    + '#rabBoot .rb-n{font-size:min(2.3cqmin,22px);letter-spacing:.35em;color:#e6c65a;font-weight:600;margin-left:.35em}'
+    + '#rabBoot .rb-x{position:absolute;left:0;right:0;bottom:6cqmin;text-align:center;font-size:min(2cqmin,19px);color:#eef3ef}'
+    + '#rabBoot .rb-x small{display:block;margin-top:8px;font-size:min(1.3cqmin,12.5px);color:rgba(230,198,90,.75)}'
+    + '@media (prefers-reduced-motion:reduce){#rabBoot .rb-w{animation:none}}';
+  var wave = function (fill, gold) { return '<svg viewBox="0 0 400 28" preserveAspectRatio="none"><path d="M0 14 Q50 2 100 14 T200 14 T300 14 T400 14 V28 H0Z" fill="' + fill + '"/>' + (gold ? '<path d="M0 14 Q50 2 100 14 T200 14 T300 14 T400 14" fill="none" stroke="#c9a227" stroke-width="2.4"/>' : '') + '</svg>'; };
+  var el = d.createElement('div'); el.id = 'rabBoot'; el.setAttribute('role', 'progressbar'); el.setAttribute('aria-label', 'Loading RAB');
+  el.innerHTML = '<div class="rb-c"><div class="rb-l"><div class="rb-w b">' + wave('#12924a') + '</div><div class="rb-w">' + wave('#0e7a3a', 1) + '</div></div>'
+    + '<div class="rb-t"><b class="rb-p">0%</b><span class="rb-n">RAB</span></div></div><div class="rb-x"><span>Loading RAB files…</span><small></small></div>';
+  root.appendChild(st); root.appendChild(el);
+  var P = el.querySelector('.rb-p'), L = el.querySelector('.rb-l'), X = el.querySelector('.rb-x span'), S = el.querySelector('.rb-x small'), shown = 0;
+  function show() {
+    var all = Math.max(total, EXPECT), real = done / all, pc = Math.max(shown, Math.min(fin ? 100 : 97, Math.round(real * 100)));
+    shown = pc; P.textContent = pc + '%'; L.style.height = Math.max(4, pc) + '%'; el.setAttribute('aria-valuenow', pc);
+    X.textContent = fin ? 'Starting RAB…' : 'Loading RAB files (' + done + ' of ' + Math.max(total, EXPECT, done) + ')…';
+    var el_s = (Date.now() - t0) / 1000;
+    if (!fin && done > 1 && el_s > 2.5) { var left = Math.round(el_s / done * (Math.max(total, EXPECT) - done)); S.textContent = left > 2 ? 'About ' + left + ' s left. Slow connection — the files are kept, so the next start is faster.' : ''; }
+  }
+  function track(n) {
+    if (!n || n.nodeType !== 1 || seen.indexOf(n) >= 0) return;
+    var ok = (n.tagName === 'SCRIPT' && n.src) || (n.tagName === 'LINK' && /stylesheet/i.test(n.rel));
+    if (!ok) return; seen.push(n); total++;
+    var f = function () { n.removeEventListener('load', f); n.removeEventListener('error', f); done++; show(); };
+    n.addEventListener('load', f); n.addEventListener('error', f); show();
+  }
+  new MutationObserver(function (ms) { ms.forEach(function (m) { for (var i = 0; i < m.addedNodes.length; i++) { var a = m.addedNodes[i]; track(a); if (a.querySelectorAll) [].forEach.call(a.querySelectorAll('script[src],link[rel=stylesheet]'), track); } }); }).observe(root, { childList: true, subtree: true });
+  var tick = setInterval(function () { if (!fin && shown < 90 && total) { shown = Math.min(90, shown + 1); show(); } }, 900);   /* keeps moving on a slow file */
+  function end() { if (fin) return; fin = true; clearInterval(tick); show(); setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); st.remove(); }, 500); }, 250); }
+  window.addEventListener('load', end); setTimeout(end, 30000);   /* never stay on screen longer than 30 s */
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>/* Language: right-to-left page + mirrored stylesheet for Arabic / Urdu, and the dictionary of the chosen language (see js/17-languages.js) */
+(function(){var l='en';try{l=localStorage.getItem('rabsys_lang')||'en'}catch(e){}
+if(!/^(ar|ur|hi|ml|tl)$/.test(l))l='en';var rtl=l==='ar'||l==='ur';
+if(rtl){document.documentElement.setAttribute('dir','rtl')}if(l!=='en')document.documentElement.setAttribute('lang',l);
+document.write('<link rel="stylesheet" href="css/'+(rtl?'app.rtl.css':'app.css')+'">'+(l!=='en'?'<script src="js/lang/'+l+'.js"><\/script>':''))})();</script>
+<script>try{var a=localStorage.getItem('rabsys_accent')||'rab';if(a!=='blue')document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
+</head>
+<body>
+<!-- ================= LOGIN (same layout as SC Mngt) ================= -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo"><img data-brand="full" alt="RAB" style="display:none"></div>
+    <div class="login-brand">
+      <div class="logo" data-brand="logo">🔐</div>
+      <div><h1 data-brand="name">RAB Sales &amp; Expenses System</h1><div class="tagline" data-brand="tag">Invoices · Purchases · Payments · Inquiries</div></div>
+    </div>
+    <form class="login-form" id="loginForm" autocomplete="off">
+      <div class="form-group"><label for="loginUser">Username</label><input type="text" id="loginUser" autocomplete="username" required></div>
+      <div class="form-group"><label for="loginPw">Password</label><input type="password" id="loginPw" autocomplete="current-password" required></div>
+      <button type="submit" id="loginBtn">Sign in</button>
+      <div class="login-error" id="loginError"></div>
+    </form>
+    <div class="login-ms" id="msBox" style="display:none">
+      <div id="msLoginState">🔑 You are not connected to Microsoft 365 yet — SharePoint data cannot be read or saved.</div>
+      <button type="button" id="msLoginBtn">Renew Microsoft session</button>
+      <div>A Microsoft sign-in window opens — use <b>your own</b> account. No administrator is needed.</div>
+    </div>
+    <div class="login-hint" id="loginHint"></div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div class="app-shell" id="appShell"><div class="m-backdrop" id="mBackdrop"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand" id="sbBrand" title="Switchboard — main page"><div class="logo" data-brand="logo">💼</div><span data-brand="name" id="sbCompany">RAB Sales &amp; Expenses System</span></div>
+      <div class="sidebar-tagline" data-brand="tag2">Sales &amp; Expenses Edition</div>
+      <button type="button" class="sb-toggle" id="sbToggle" title="Narrow / wide side panel">«</button>
+    </div>
+    <div class="user-card">
+      <div class="avatar" id="uAvatar">?</div>
+      <div class="user-info"><div class="user-name" id="uName">—</div><div class="user-role" id="uRole">—</div></div>
+      <button class="logout-btn" id="myInfoBtn" title="My account" style="margin-right:4px">✉</button>
+      <button class="logout-btn" id="logoutBtn" title="Sign out">⏻</button>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-tools"><button type="button" id="navCollapseAll">▸ Collapse all</button><button type="button" id="navExpandAll">▾ Expand all</button></div>
+      <div id="nav"></div>
+    </nav>
+    <div class="sidebar-footer"><div>v1.1 · RAB Sales &amp; Expenses</div><div style="margin-top:2px" id="sbMode">Signed in</div><div id="sbBuild" style="margin-top:2px;font-weight:700;opacity:.95"></div></div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left" style="display:flex;align-items:center;min-width:0">
+        <button type="button" class="m-menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+        <button type="button" class="icon-btn wide" id="backBtn" title="Back to the previous page (Alt+←)" style="margin-right:8px" disabled>← Back</button>
+        <div class="tb-logo" data-brand="logo">💼</div>
+        <div style="margin-left:14px;min-width:0"><div class="topbar-title" id="pgTitle">Switchboard</div><div class="topbar-sub" id="pgSub"></div></div>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn wide" id="searchPill" title="Search everything (Ctrl+K)">🔎 Search</button>
+        <button class="icon-btn wide" id="msReloginBtn" title="Sign in to Microsoft again to refresh your access token">🔑 Re-login</button>
+        <button class="token-pill" id="connPill" title="SharePoint connection"><span class="dot"></span><span id="connText">No token</span></button>
+        <button class="icon-btn wide" id="refreshBtn" title="Reload this section's SharePoint data">🔄 Refresh</button>
+        <button class="icon-btn" id="themeBtn" title="Toggle dark mode">🌙</button>
+        <button class="icon-btn badge-dot" id="activityToggle" title="Recent activity">🕘</button>
+      </div>
+    </header>
+    <main class="content" id="content"></main>
+  </div>
+</div>
+
+<div class="activity-backdrop" id="activityBackdrop"></div>
+<div class="activity-drawer" id="activityDrawer">
+  <div class="activity-header"><h3>🕘 Recent Activity</h3><button class="icon-btn" id="activityCloseBtn">✖</button></div>
+  <div class="activity-body" id="activityBody"><div class="activity-empty">No activity yet.</div></div>
+  <div class="activity-footer"><button class="ghost small" id="activityClearBtn">🗑 Clear Log</button><button class="secondary small" id="activityExportBtn">⬇ Export Log</button></div>
+</div>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"><div class="modal-head"><span id="modalTitle"></span><button class="x-btn" id="modalX">✕</button></div><div class="modal-body" id="modalBody"></div><div class="modal-foot" id="modalFoot"></div></div></div>
+<div id="toasts"></div>
+
+<script src="js/00-config.js"></script>
+<script src="js/01-core.js"></script>
+<script src="js/02-data.js"></script>
+<script src="js/03-ui.js"></script>
+<script src="js/04-logic.js"></script>
+<script src="js/05-pages-transactions.js"></script>
+<script src="js/06-pages-lists.js"></script>
+<script src="js/07-pages-inquiries.js"></script>
+<script src="js/08-reports.js"></script>
+<script src="js/09-admin-boot.js"></script>
+<script src="js/10-orbit-compat.js"></script>
+<script src="js/11-orbit-shell.js"></script>
+<script src="js/12-ai-assistant.js"></script>
+<script src="js/13-secure-connection.js"></script>
+<script src="js/14-einv-core.js"></script>
+<script src="js/15-einvoice.js"></script>
+<script src="js/16-report-center.js"></script>
+<script src="js/17-languages.js"></script>
+</body>
+</html>
