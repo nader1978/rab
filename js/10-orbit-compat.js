@@ -10,7 +10,7 @@
    It also stamps data-view on every side-panel item (ORBIT's side-panel modules look for it).
    ===================================================================== */
 const LS_BASE = APP.ls;
-const RAB_BUILD = '19', RAB_SERIAL = '1.2.' + RAB_BUILD;   // shown in the side panel; version.json is compared with RAB_BUILD
+const RAB_BUILD = '20', RAB_SERIAL = '1.2.' + RAB_BUILD;   // shown in the side panel; version.json is compared with RAB_BUILD
 Object.defineProperty(window, 'currentUser', {
   configurable: true,
   get() { const u = window.Auth && Auth.user; if (!u) return null; return { id: u._id || u.name, username: String(u.name || '').toLowerCase(), name: u.full || u.name, role: Auth.isAdmin() ? 'admin' : 'user' }; }
@@ -67,4 +67,33 @@ body.sb-mini .sb-rsz,body[data-nl="7"] .sb-rsz,body[data-nl="9"] .sb-rsz{display
     h.addEventListener('dblclick', () => { set(0); try { localStorage.removeItem(K); } catch (x) { } });
   }
   add(); document.addEventListener('DOMContentLoaded', add);
+})();
+
+/* ---------- one gold line: the side-panel header and the top bar end at the same height ---------- */
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.sidebar-header.bar-sync{box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding-top:8px!important;padding-bottom:8px!important}'
+    + '.topbar.bar-sync{box-sizing:border-box}';
+  document.head.appendChild(st);
+  let busy = false;
+  function sync() {
+    if (busy) return; const sh = document.querySelector('.sidebar-header'), tb = document.querySelector('.topbar'); if (!sh || !tb) return;
+    busy = true;
+    try {
+      sh.classList.add('bar-sync'); tb.classList.add('bar-sync');
+      sh.style.height = ''; tb.style.minHeight = '';
+      const side = getComputedStyle(sh.closest('.sidebar') || sh).position === 'fixed' && innerWidth < 900;   /* phone drawer: leave it */
+      if (!side && sh.offsetParent && tb.offsetParent) {
+        const need = Math.max(tb.offsetHeight, sh.scrollHeight);
+        sh.style.height = need + 'px'; tb.style.minHeight = need + 'px';
+      }
+    } finally { setTimeout(() => { busy = false; }, 0); }
+  }
+  window.syncBars = sync;
+  addEventListener('resize', () => requestAnimationFrame(sync));
+  addEventListener('load', () => { sync(); setTimeout(sync, 400); setTimeout(sync, 1500); });
+  document.addEventListener('DOMContentLoaded', () => {
+    sync();
+    try { const ro = new ResizeObserver(() => requestAnimationFrame(sync)); ['.topbar-title', '.topbar', '.sidebar-brand'].forEach(s => { const e = document.querySelector(s); if (e) ro.observe(e); }); } catch (e) { }
+  });
 })();
