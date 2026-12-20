@@ -127,3 +127,10 @@ permission **Mail.Send** to the Rab app registration and grant admin consent; wi
 - Used by: invoice / voucher 📧 E-mail and 🟢 WhatsApp, the document viewer, the Report Center and inquiries. Code: js/18-messaging.js.
 
 - Build 19: the e-mail, WhatsApp and "My WhatsApp number" windows are floating windows — drag by the header, resize from any edge or corner, – minimise (tab at the bottom right), ▢ maximise / restore (or double-click the header), ✕ close / Esc. Size and place are remembered.
+
+## Inbox & Sent box — build 21 (like NFPC ORBIT)
+- Side panel → Messages → 📥 Inbox / 📤 Sent box. Tabs All / WhatsApp / E-mail, search, period (today / 7 / 30 days), mailbox (my mailbox or a company shared mailbox from Company Info), mark all read, unread count on the side panel, auto refresh every minute.
+- Double-click a message to open it in its own window (move, resize, – ▢ ✕). Reply by WhatsApp (from the user's registered number) or by e-mail; Forward; Open in Outlook; ✉ New e-mail (with files) and 💬 New WhatsApp.
+- WhatsApp incoming: Power Automate flow → SharePoint list WA_Inbox (new in Settings → SharePoint lists; ⚙ Actions → 📘 Receiving setup explains the flow and Meta webhook).
+- E-mail: Microsoft Graph Mail.Read / Mail.Send (+ .Shared for shared mailboxes) in the Rab app registration.
+- Code: js/19-inbox.js (pages), js/18-messaging.js (sending, windows, WhatsApp sent log).

@@ -128,6 +128,7 @@ const RMSG = (() => {
     const how = ok ? (c.method === 'flow' ? 'The company Power Automate flow sends it.' : 'Sent from your own Microsoft 365 mailbox — a copy is saved in your Sent Items. The first time, Microsoft asks you to allow RAB to send mail.')
       : c.method === 'mailapp' ? 'Direct sending is off: use 📨 Outlook draft (opens in Outlook with the files attached) or ✉ Open in mail app.' : 'Not connected to Microsoft 365 (demo data): use 📨 Outlook draft or ✉ Open in mail app.';
     const from = ok ? (c.method === 'flow' ? 'Power Automate flow' : (myMail() || 'your Microsoft 365 mailbox')) : 'your mail app / Outlook';
+    const pick = o.pick ? `<label class="sw-file sw-pick"><span class="sw-fi">➕</span><span><b>Add files</b><small id="rmPickL">up to about 3 MB in total</small></span><input type="file" id="rmPick" multiple hidden></label>` : '';
     const att = (o.attach || []).map(a => `<label class="sw-file"><input type="checkbox" data-att="${a.k}"${a.on ? ' checked' : ''}><span class="sw-fi">${fileIc(a.k === 'pdf' ? 'x.pdf' : a.k === 'xl' ? 'x.xlsx' : '')}</span><span><b>${esc(a.label.replace(/^Attach\s+/i, ''))}</b><small>${esc(o.title || '')}.${a.k === 'xl' ? 'xlsx' : 'pdf'}</small></span></label>`).join('');
     const w = win({ key: 'mail', icon: '📧', title: 'E-mail', sub: o.title || '', w: 940, h: 640,
       body: `<div class="sw-grid"><div class="sw-main">
@@ -135,12 +136,13 @@ const RMSG = (() => {
           <div class="sw-row"><label>Cc</label><input id="rmCc" value="${esc(cc)}"></div>
           <div class="sw-row"><label>Subject</label><input id="rmSu" value="${esc(o.subject || '')}"></div>
           <div class="sw-msg"><label>Message</label><textarea id="rmBo">${esc((o.body || '') + sig)}</textarea></div></div>
-        <aside class="sw-side">${att ? `<div class="sw-card"><h5>📎 Attachments</h5>${att}</div>` : ''}
+        <aside class="sw-side">${att || pick ? `<div class="sw-card"><h5>📎 Attachments</h5>${att}${pick}</div>` : ''}
           <div class="sw-card"><h5>📤 Sending</h5><div class="sw-kv"><span>Method</span><b>${esc(methodName(c.method))}</b></div><div class="sw-kv"><span>From</span><b>${esc(from)}</b></div><p>${esc(how)}</p></div></aside></div>`,
       foot: [{ label: 'Cancel', cls: 'ghost' }, { label: '📨 Outlook draft (.eml)', cls: 'secondary', onClick: () => run('eml') }, { label: '✉ Open in mail app', cls: ok ? 'secondary' : 'success', onClick: () => run('app') },
         ...(ok ? [{ label: sendLabel(), cls: 'success', onClick: () => run('send') }] : [])] });
     const val = id => w.q('#' + id).value.trim();
-    async function files() { const out = []; for (const a of (o.attach || [])) { const cb = w.q(`[data-att="${a.k}"]`); if (cb && cb.checked) out.push(await a.make()); } return out; }
+    async function files() { const out = []; for (const a of (o.attach || [])) { const cb = w.q(`[data-att="${a.k}"]`); if (cb && cb.checked) out.push(await a.make()); } const pk = w.q('#rmPick'); if (pk) [...pk.files].forEach(f => out.push({ name: f.name, type: f.type || 'application/octet-stream', blob: f })); return out; }
+    if (o.pick) w.q('#rmPick').onchange = e => { const fs = [...e.target.files]; w.q('#rmPickL').textContent = fs.length ? fs.map(f => f.name).join(', ') + ' · ' + Math.round(fs.reduce((a, f) => a + f.size, 0) / 1024) + ' KB' : 'up to about 3 MB in total'; };
     let busy = false; setTimeout(() => { const t = w.q(o.to ? '#rmBo' : '#rmTo'); if (t) t.focus(); }, 50);
     async function run(kind) {
       if (busy) return; const m = { to: val('rmTo'), cc: val('rmCc'), subject: val('rmSu'), text: w.q('#rmBo').value };
@@ -161,6 +163,10 @@ const RMSG = (() => {
   const userKey = () => String((Auth.user && (Auth.user.name || Auth.user._id)) || 'user').toLowerCase().replace(/[^a-z0-9@._-]/g, '_');
   const RK = () => LS_BASE + '_wa_reg_' + userKey(), BK = LS_BASE + '_wa_book', CK = LS_BASE + '_wa_cc';
   const getReg = () => jget(RK(), null);
+  /* what RAB sent by WhatsApp (shown in 📤 Sent box) — kept on this device per user */
+  const OUTK = () => LS_BASE + '_wa_out_' + userKey();
+  function logOut(o) { const a = jget(OUTK(), []); a.push({ to: String(o.to || '').replace(/\D/g, ''), name: o.name || '', body: o.body || '', file: o.file || '', how: o.how || '', t: o.t || Date.now(), ok: o.ok !== false, err: o.err || '' }); jset(OUTK(), a.slice(-400)); }
+  const outLog = () => jget(OUTK(), []);
   const regOk = r => !!(r && r.num && ((r.mode === 'gateway' && /^https:\/\//i.test(r.url || '')) || (r.mode !== 'gateway' && r.pid && r.token)));
   const ccDef = () => { try { return String(localStorage.getItem(CK) || '971').replace(/\D/g, '') || '971'; } catch (e) { return '971'; } };
   /* → digits with the country code, or '' when it does not look like a mobile number (0501234567 / 501234567 → 971501234567) */
@@ -273,8 +279,8 @@ const RMSG = (() => {
         const file = await prepare(), text = w.q('#waMsg').value;
         for (const x of todo) {
           st('🚀 Sending to <b>' + esc(x.r.name || '+' + x.n) + '</b> (' + (ok + bad + 1) + ' of ' + todo.length + ')…');
-          try { const res = await sendOne(reg, x.n, file, text, o.title); x.r.res = res.how === 'template' ? '✔ notice template only' : '✔ sent'; ok++; remember(x.r, x.n); Activity.add('🟢', (o.title || 'Message') + ' → WhatsApp ' + (x.r.name || '+' + x.n)); }
-          catch (e) { x.r.res = '<span class="sw-err">✘ ' + esc(e.message) + '</span>'; bad++; }
+          try { const res = await sendOne(reg, x.n, file, text, o.title); x.r.res = res.how === 'template' ? '✔ notice template only' : '✔ sent'; ok++; remember(x.r, x.n); logOut({ to: x.n, name: x.r.name, body: text, file: file && file.name, how: res.how }); Activity.add('🟢', (o.title || 'Message') + ' → WhatsApp ' + (x.r.name || '+' + x.n)); }
+          catch (e) { x.r.res = '<span class="sw-err">✘ ' + esc(e.message) + '</span>'; bad++; logOut({ to: x.n, name: x.r.name, body: text, file: file && file.name, ok: false, err: e.message }); }
           paint(); await sleep(400);
         }
         st((ok ? '<span class="sw-ok">✔ ' + ok + ' accepted by WhatsApp</span>' : '') + (ok && bad ? ' · ' : '') + (bad ? '<span class="sw-err">✘ ' + bad + ' failed — fix and press Send now again (only unsent ones are repeated).</span>' : '') + (ok && !bad ? ' — from +' + esc(normPhone(reg.num)) + '.' : ''));
@@ -366,7 +372,7 @@ const RMSG = (() => {
     .sw-kv{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed var(--border,#e2e8f0)}.sw-kv span{color:var(--muted,#64748b)}.sw-kv b{text-align:end;word-break:break-all}
     .sw-file{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border,#e2e8f0);border-radius:10px;margin-bottom:6px;cursor:pointer;font-weight:400}
     .sw-file:has(input:checked),.sw-file.on{border-color:#16a34a;background:rgba(22,163,74,.07)}
-    .sw-fi{font-size:22px}.sw-file b{display:block;font-size:13px}.sw-file small{display:block;color:var(--muted,#64748b);font-size:11px;word-break:break-all}
+    .sw-pick{border-style:dashed}.sw-fi{font-size:22px}.sw-file b{display:block;font-size:13px}.sw-file small{display:block;color:var(--muted,#64748b);font-size:11px;word-break:break-all}
     .sw-note{padding:10px 12px;border-radius:10px;background:rgba(201,162,39,.1);border:1px solid rgba(201,162,39,.45);font-size:12.5px;line-height:1.5}
     .sw-chk{display:flex;gap:6px;align-items:center;font-weight:400!important;width:auto!important;font-size:12.5px}
     .sw-r{position:absolute;z-index:2}.sw-r-n,.sw-r-s{left:10px;right:10px;height:7px;cursor:ns-resize}.sw-r-n{top:-3px}.sw-r-s{bottom:-3px}
@@ -390,6 +396,6 @@ const RMSG = (() => {
 
   if (window.PAGEHELP && PAGEHELP.G && PAGEHELP.G.settings) { try { (PAGEHELP.G.settings.steps = PAGEHELP.G.settings.steps || []).push('📧 E-mail & 🟢 WhatsApp: the admin chooses how e-mails are sent; each user registers his own WhatsApp number.'); } catch (e) { } }
 
-  return { mailCfg, mailSend, mailDialog, emlDraft, waDialog, regDialog, normPhone, settingsCard };
+  return { mailCfg, mailSend, mailDialog, emlDraft, waDialog, regDialog, normPhone, settingsCard, win, getReg, regOk, sendOne, logOut, outLog, mailToken, myMail, userKey };
 })();
 window.RMSG = RMSG;

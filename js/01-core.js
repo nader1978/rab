@@ -216,6 +216,10 @@ const LISTS = {
       F('RabTransId', 'n', 'RAB transaction link'), F('RabTransNr', 't', 'RAB invoice number')] },
   einvCnt: { name: 'EInv_Counters', label: 'E-Invoice · number counters', pk: null, title: r => r.Name || '',
     fields: [F('Name', 't', 'Counter', { spFixed: 'Title' }), F('NextNo', 'n', 'Next number')] },
+  /* incoming WhatsApp messages — written by the Power Automate flow (Inbox → ⚙ Actions → 📘 Receiving setup), read by the Inbox */
+  waIn: { name: 'WA_Inbox', label: 'Inbox · incoming WhatsApp messages (filled by the Power Automate flow)', pk: null, title: r => r.MsgId || '',
+    fields: [F('MsgId', 't', 'WhatsApp message id', { spFixed: 'Title' }), F('WA_From', 't', 'From number'), F('WA_Name', 't', 'From name'), F('WA_To', 't', 'To (our number)'),
+      F('WA_Body', 'm', 'Message'), F('WA_Type', 't', 'Type'), F('WA_MediaId', 't', 'Media id'), F('WA_Time', 't', 'Time (ISO)')] },
 };
 /* SharePoint-safe internal column names */
 const SP_RESERVED = new Set('title,id,created,modified,author,editor,attachments,contenttype,order,guid,fileref,fsobjtype,path,linktitle,edit,docicon,_uiversionstring'.split(','));
