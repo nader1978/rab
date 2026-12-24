@@ -254,7 +254,7 @@ const Bus = { h: {}, on(e, f) { (this.h[e] = this.h[e] || []).push(f); }, emit(e
    ===================================================================== */
 const ROLE_PAGES = {
   Admin: '*', Manager: '*',
-  Accounts: 'dash,trans,sales,payment,pnl,customers,suppliers,expenses,services,inq,inqlist,alarms,reports,bank,cust,prod,company,help,einv,einvin,einvcust,einvvat,inbox,sentbox',
+  Accounts: 'dash,trans,sales,payment,pnl,customers,suppliers,expenses,services,inq,inqlist,alarms,reports,bank,cust,prod,company,help,einv,einvin,einvcust,einvvat,inbox,sentbox,coa,journal',
   User: 'dash,trans,sales,customers,services,inq,inqlist,alarms,reports,cust,prod,help,inbox,sentbox',
   Service: 'dash,trans,sales,customers,services,inq,inqlist,alarms,reports,cust,prod,help,inbox,sentbox',
   Technical: 'dash,trans,sales,inq,inqlist,alarms,help,inbox,sentbox', Logistics: 'dash,trans,sales,inq,inqlist,alarms,help,inbox,sentbox',

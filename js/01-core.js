@@ -216,6 +216,13 @@ const LISTS = {
       F('RabTransId', 'n', 'RAB transaction link'), F('RabTransNr', 't', 'RAB invoice number')] },
   einvCnt: { name: 'EInv_Counters', label: 'E-Invoice · number counters', pk: null, title: r => r.Name || '',
     fields: [F('Name', 't', 'Counter', { spFixed: 'Title' }), F('NextNo', 'n', 'Next number')] },
+  /* accounting: own accounts added to the built-in chart, and manual journal entries (capital, drawings, assets, depreciation, loans, opening balances) */
+  glAcc: { name: 'RAB_GL_Accounts', label: 'Accounting · chart of accounts (own accounts)', pk: null, title: r => (r.Code || '') + ' ' + (r.AccName || ''),
+    fields: [F('Code', 't', 'Account code', { spFixed: 'Title' }), F('AccName', 't', 'Account name'), F('AccType', 'ch', 'Type', { opts: ['Asset', 'Liability', 'Equity', 'Income', 'Expense'] }),
+      F('AccGroup', 't', 'Group'), F('Category', 't', 'Expense category it takes'), F('Active', 'b', 'Active'), F('Notes', 'm', 'Notes')] },
+  glJrn: { name: 'RAB_Journal', label: 'Accounting · journal entries (one row per line)', pk: null, title: r => (r.EntryNr || '') + ' · ' + (r.Account || ''),
+    fields: [F('EntryNr', 't', 'Entry nr', { spFixed: 'Title' }), F('EntryDate', 'd', 'Date'), F('LineNr', 'n', 'Line'), F('Account', 't', 'Account code'), F('Debit', 'c', 'Debit'), F('Credit', 'c', 'Credit'),
+      F('Memo', 't', 'Description'), F('Ref', 't', 'Reference'), F('CreatedBy', 't', 'Created by')] },
   /* incoming WhatsApp messages — written by the Power Automate flow (Inbox → ⚙ Actions → 📘 Receiving setup), read by the Inbox */
   waIn: { name: 'WA_Inbox', label: 'Inbox · incoming WhatsApp messages (filled by the Power Automate flow)', pk: null, title: r => r.MsgId || '',
     fields: [F('MsgId', 't', 'WhatsApp message id', { spFixed: 'Title' }), F('WA_From', 't', 'From number'), F('WA_Name', 't', 'From name'), F('WA_To', 't', 'To (our number)'),

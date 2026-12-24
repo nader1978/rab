@@ -208,6 +208,7 @@ window.RV = RV;
     { id: 'price', cat: 'Lists', ic: '🏷', t: 'Services price list', d: 'Default government fee, service charge and price per service.', p: [],
       run: () => { const rows = DB.peek('prod').slice().sort((a, b) => String(a.ProductName).localeCompare(String(b.ProductName))); printDoc('Services Price List', table(rows, [{ f: 'ProductCode', l: 'Code' }, { f: 'ProductName', l: 'Service' }, { f: 'Service_Type', l: 'Type' }, { f: 'Delivery_Location', l: 'Govt. location' }, { f: 'Goverment_Fee', l: 'Govt. fee', n: 1, m: 1 }, { f: 'Trnsction_Charges', l: 'Charges', n: 1, m: 1 }, { f: 'UnitPrice', l: 'Price', n: 1, m: 1 }]), { landscape: true, meta: [['Date', fdate(today())], ['Services', rows.length]] }); } }
   ];
+  window.RC_R = R;   /* other modules add their reports here (js/20-accounting.js) */
   const byId = id => R.find(r => r.id === id);
 
   const css = document.createElement('style'); css.textContent = `

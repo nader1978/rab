@@ -136,3 +136,9 @@ permission **Mail.Send** to the Rab app registration and grant admin consent; wi
 - Code: js/19-inbox.js (pages), js/18-messaging.js (sending, windows, WhatsApp sent log).
 
 - Build 22: the e-mail window has the ORBIT layout — From card, To / Cc recipient chips (names from RAB are found; red chip = no address), + Cc, big subject line, message, drop zone with the 3 MB bar, file chips (the invoice PDF / Excel can be switched on or off), Send · Cancel · Outlook draft · Mail app, Ctrl + Enter to send.
+
+## Accounting & financial statements — build 23
+- Side panel → Accounting → 📚 Chart of Accounts (balances, ⚙ Finance settings, ＋ own accounts) and 📝 Journal Entries (capital, drawings, assets, depreciation, loans, opening balances, fee-wallet top-ups — debits must equal credits).
+- Report Center → Accounting: Trial Balance · Balance Sheet (with the previous year-end) · Income Statement (with the previous period) · Cash Flow Statement (indirect, agreed to cash and bank) · Statement of Changes in Equity · General Ledger · Journal (Day Book); and Supplier Outstanding (aged payables).
+- The books are built from the RAB records every time (nothing to post): invoices → receivables / service charges / government fees recharged (+ cost of sales from the fee wallet), purchases & direct payments → expense by item category (or fee wallet / fixed assets) / payables, receipts & payments → cash (method Cash) or the bank. Each statement prints these rules and a ✔ check line.
+- New SharePoint lists (Settings → SharePoint lists → 🛠 Build): RAB_GL_Accounts, RAB_Journal. Settings saved in RAB_SystemSettings "Finance_RAB". Code: js/20-accounting.js.
